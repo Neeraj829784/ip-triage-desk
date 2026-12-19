@@ -17,47 +17,31 @@
             <p>Single-address reputation review</p>
           </div>
         </div>
-        <a class="button secondary" href="{{ url_for('index') }}">Clear</a>
+        {% if lookup_enabled %}
+          <a class="button secondary" href="{{ url_for('index') }}">Clear</a>
+        {% endif %}
       </header>
 
       <div class="dashboard">
-        <div class="controls">
-          <section class="panel lookup-controls" aria-labelledby="live-title">
-            <h2 id="live-title" class="section-label">Live lookup</h2>
+        <div>
+          <section class="panel lookup-controls" aria-labelledby="lookup-title">
+            <h2 id="lookup-title" class="section-label">IP lookup</h2>
             <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking AbuseIPDB…">
               <label for="ip">Public IPv4 address</label>
               <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
-                     value="{{ result.address if result and not demo_case else '' }}"
-                     aria-describedby="ip-help{% if error %} ip-error{% endif %}"
+                     value="{{ result.address if result else '' }}"
+                     aria-describedby="ip-help{% if error %} ip-error{% endif %}{% if not lookup_enabled %} lookup-setup{% endif %}"
+                     {% if not lookup_enabled %}disabled{% endif %}
                      {% if error %}aria-invalid="true"{% endif %}>
               <p id="ip-help" class="help">Dots and [.] are accepted. Analyze sends the normalized address to AbuseIPDB.</p>
               {% if error %}
                 <p id="ip-error" class="error" role="alert" data-prior-output><strong>Skipped.</strong> {{ error }}</p>
               {% endif %}
-              <button class="button primary" type="submit">Analyze</button>
+              <button class="button primary" type="submit"{% if not lookup_enabled %} disabled{% endif %}>Analyze</button>
             </form>
-          </section>
-
-          <section class="panel demo-controls" aria-labelledby="demo-title">
-            <h2 id="demo-title" class="section-label">Offline demo</h2>
-            <p id="demo-help" class="help">Explore synthetic evidence without contacting a provider.</p>
-            <form action="{{ url_for('run_demo') }}" method="post" data-submit-message="Loading demo…">
-              <fieldset class="demo-cases" aria-describedby="demo-help{% if demo_error %} demo-error{% endif %}">
-                <legend class="visually-hidden">Demo case</legend>
-                {% for case, label in demo_cases.items() %}
-                  <label class="demo-option">
-                    <input type="radio" name="case" value="{{ case }}"
-                           {% if case == demo_case %}checked{% endif %}
-                           {% if demo_error and loop.first %}aria-invalid="true" aria-describedby="demo-error"{% endif %}>
-                    <span>{{ label }}</span>
-                  </label>
-                {% endfor %}
-              </fieldset>
-              {% if demo_error %}
-                <p id="demo-error" class="error" role="alert" data-prior-output>{{ demo_error }}</p>
-              {% endif %}
-              <button class="button secondary" type="submit">Run demo</button>
-            </form>
+            {% if not lookup_enabled %}
+              <p id="lookup-setup" class="setup-note">Set <code>ABUSEIPDB_API_KEY</code> on the server and restart the app to enable lookups.</p>
+            {% endif %}
           </section>
         </div>
 
@@ -67,9 +51,6 @@
             <header class="result-heading">
               {% if result %}
                 <h2 id="result-title" tabindex="-1" data-result-focus>Lookup result</h2>
-                {% if demo_case %}
-                  <p class="demo-label">Offline demo · Synthetic evidence</p>
-                {% endif %}
               {% else %}
                 <h2 id="result-title">Results</h2>
               {% endif %}
@@ -82,7 +63,7 @@
               </div>
               <section class="evidence-section" aria-labelledby="evidence-title">
                 <div class="provider-heading">
-                  <h3 id="evidence-title">{{ "AbuseIPDB fixture" if demo_case else "AbuseIPDB" }}</h3>
+                  <h3 id="evidence-title">AbuseIPDB</h3>
                   <p class="lookup-status status-{{ result.status.name|lower }}"><strong>{{ result.status }}</strong></p>
                 </div>
                 {% if result.status.name != "USABLE" %}
@@ -128,8 +109,13 @@
               </section>
             {% else %}
               <div class="result-hero empty-state">
-                <p class="empty-title">Ready for a lookup</p>
-                <p>Analyze an address to see its AbuseIPDB report, or choose an offline case to explore sample data.</p>
+                {% if lookup_enabled %}
+                  <p class="empty-title">Ready for a lookup</p>
+                  <p>Analyze a public IPv4 address to see the available AbuseIPDB reports and network details.</p>
+                {% else %}
+                  <p class="empty-title">AbuseIPDB key required</p>
+                  <p>Results will appear here after the provider is configured and an address is checked.</p>
+                {% endif %}
               </div>
             {% endif %}
           </section>

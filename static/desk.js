@@ -1,28 +1,26 @@
-const forms = document.querySelectorAll("form[data-submit-message]");
-const submitButtons = document.querySelectorAll('button[type="submit"]');
+const form = document.querySelector("form[data-submit-message]");
+const submitButton = form.querySelector('button[type="submit"]');
 const priorOutput = document.querySelectorAll("[data-prior-output]");
 const progress = document.querySelector("#lookup-progress");
 let submitting = false;
 
-for (const form of forms) {
-  form.addEventListener("submit", (event) => {
-    if (submitting) {
-      event.preventDefault();
-      return;
-    }
+form.addEventListener("submit", (event) => {
+  if (submitting || submitButton.disabled) {
+    event.preventDefault();
+    return;
+  }
 
-    submitting = true;
-    for (const output of priorOutput) output.hidden = true;
-    for (const button of submitButtons) button.disabled = true;
-    progress.textContent = form.dataset.submitMessage;
-  });
-}
+  submitting = true;
+  for (const output of priorOutput) output.hidden = true;
+  submitButton.disabled = true;
+  progress.textContent = form.dataset.submitMessage;
+});
 
 window.addEventListener("pageshow", (event) => {
-  if (!event.persisted) return;
+  if (!event.persisted || !submitting) return;
   submitting = false;
   for (const output of priorOutput) output.hidden = false;
-  for (const button of submitButtons) button.disabled = false;
+  submitButton.disabled = false;
   progress.textContent = "";
 });
 

@@ -1,58 +1,67 @@
 from datetime import UTC, datetime
 from os import getenv
 
-from flask import Flask, render_template, request
+from flask import Flask, abort, render_template, request
+from waitress import serve
 
 from abuseipdb import check_address
-from demo import DEMO_CASES, demo_lookup
-from lookup_result import LookupResult
 from validation import InvalidAddress, validate_address
 
+MAX_REQUEST_BYTES = 4096
 app = Flask(__name__)
+app.config.update(
+    TRUSTED_HOSTS=["127.0.0.1", "localhost"],
+    MAX_CONTENT_LENGTH=MAX_REQUEST_BYTES,
+    DEBUG=False,
+)
 
 
-@app.context_processor
-def dashboard_options():
-    return {"demo_cases": DEMO_CASES}
+@app.after_request
+def protect_response(response):
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    )
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    if response.mimetype == "text/html":
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+def render_desk(**context):
+    return render_template(
+        "index.html",
+        lookup_enabled=bool(getenv("ABUSEIPDB_API_KEY", "").strip()),
+        **context,
+    )
 
 
 @app.get("/")
 def index():
-    return render_template("index.html")
-
-
-def render_lookup(result: LookupResult, *, demo_case: str | None = None):
-    return render_template(
-        "index.html",
-        result=result,
-        checked_at=datetime.now(UTC),
-        demo_case=demo_case,
-    ), {"Cache-Control": "no-store"}
+    return render_desk()
 
 
 @app.post("/lookup")
 def lookup():
+    # An unrelated browser origin must not be able to spend the provider quota.
+    origin = request.headers.get("Origin")
+    fetch_site = request.headers.get("Sec-Fetch-Site")
+    if (origin is not None and origin != request.host_url.rstrip("/")) or (
+        fetch_site not in (None, "same-origin", "none")
+    ):
+        abort(403)
+
     submitted = request.form.getlist("ip")
     if len(submitted) > 1:
-        return render_template("index.html", error="Enter one IPv4 address at a time."), 400
+        return render_desk(error="Enter one IPv4 address at a time."), 400
 
     try:
         address = validate_address(submitted[0] if submitted else "")
     except InvalidAddress as error:
-        return render_template("index.html", error=str(error)), 400
+        return render_desk(error=str(error)), 400
 
     result = check_address(address, getenv("ABUSEIPDB_API_KEY", ""))
-    return render_lookup(result)
-
-
-@app.post("/demo")
-def run_demo():
-    case = request.form.get("case", "")
-    if case not in DEMO_CASES:
-        return render_template("index.html", demo_error="Choose an offline demo case."), 400
-
-    return render_lookup(demo_lookup(case), demo_case=case)
+    return render_desk(result=result, checked_at=datetime.now(UTC))
 
 
 if __name__ == "__main__":
-    app.run(host="127.0.0.1", port=5000, debug=False)
+    serve(app, host="127.0.0.1", port=5000, max_request_body_size=MAX_REQUEST_BYTES)

@@ -10,12 +10,12 @@ Start after [Phase 2](phase2%20plan.md) passes its release checks. The analyst s
 - [ ] **3.2 · Describe evidence quality.** Evaluate usable coverage, freshness and agreement with the rules below. Display the contributing facts and gaps beside the provider findings. Preserve the actual source count. Multiple scanner detections from a single provider still represent one provider.
 - [ ] **3.3 · Detect meaningful conflicts.** Flag credible opposing observations, such as reports of abuse for a recognized service. Distinguish silence, outdated reports and explicit conflicting classifications. Show both findings with dates and keep the original provider measurements visible.
 - [ ] **3.4 · Help the analyst prioritize the batch.** Provide an expandable evidence breakdown and one investigation step tied to the specific evidence gap or conflict. Let the analyst record a review priority and sort by that choice, with input order as the stable tie-breaker. Preserve strong warnings during outages.
-- [ ] **3.5 · Save investigation snapshots.** Persist a local ID, UTC time, normalized inputs, source outcomes, evidence policy version, evidence quality, analyst-assigned priority and notes. Save related records transactionally. Keep notes editable without rewriting the original findings. Make rechecks new snapshots. Document retention, deletion and how a reviewer can clear demo history.
-- [ ] **3.6 · Export consistent reports.** Generate a PDF using ReportLab and extend CSV output. Include the investigation ID, demo label, date, priority, source evidence, conflicts, limitations and notes. Render both from the saved snapshot. Verify long notes, special characters, page breaks and source failures.
+- [ ] **3.5 · Save investigation snapshots.** Persist a local ID, UTC time, normalized inputs, source outcomes, evidence policy version, evidence quality, analyst-assigned priority and notes. Save related records transactionally. Keep notes editable without rewriting the original findings. Make rechecks new snapshots. Document retention and deletion controls.
+- [ ] **3.6 · Export consistent reports.** Generate a PDF using ReportLab and extend CSV output. Include the investigation ID, date, priority, source evidence, conflicts, limitations and notes. Render both from the saved snapshot. Verify long notes, special characters, page breaks and source failures.
 - [ ] **3.7 · Review application security.** Diagram boundaries between browser, Flask, SQLite and providers. Check server-side validation, HTML escaping, parameterized SQL, fixed provider hosts, timeouts, batch limits, state-changing form protection, secret handling, log redaction and spreadsheet-safe exports. Document specific controls and residual risks in a threat model.
 - [ ] **3.8 · Evaluate the evidence rules.** Freeze expected outcomes for the scenarios below before tuning. Replay cases with one provider removed, record changed evidence summaries and explain how an analyst could respond. Add a regression test for each corrected error. Pin the evidence policy version used in the report.
 - [ ] **3.9 · Measure performance and automate checks.** Record environment, batch size, repetitions, simulated delays, request counts, first-result time, total latency and cache hits. Compare identical cold and warm batches. Run offline tests and a Python security scan in GitHub Actions within the free allowance. Keep live credentials out of CI.
-- [ ] **3.10 · Prepare the release.** Verify fresh setup and the offline demo. Update the README, screenshots, architecture diagram, API reference, evidence methodology, test results and benchmark report. Write two case studies covering conflict and incomplete evidence. Record a short walkthrough.
+- [ ] **3.10 · Prepare the release.** Verify fresh setup and the lookup workflow with approved credentials and addresses. Update the README, approved screenshots, architecture diagram, API reference, evidence methodology and verification results. Write two case studies covering conflict and incomplete evidence. Record a short walkthrough.
 
 ## Initial evidence policy
 
@@ -24,9 +24,9 @@ Start after [Phase 2](phase2%20plan.md) passes its release checks. The analyst s
 3. Explain the finding with specific observations. For a conflict, identify the source and date that warrant verification. For an outage, identify the incomplete lookup and preserve the other findings.
 4. Let the analyst choose and explain their review priority based on these findings.
 
-## Offline verification case set
+## Verification case set
 
-Use named synthetic fixtures in a single mixed batch. The expected outcomes are acceptance criteria for these examples.
+Use a mixed batch of synthetic fixtures in isolated automated verification. The expected outcomes are acceptance criteria for these cases.
 
 | Case | Evidence | Expected result |
 | --- | --- | --- |
@@ -43,4 +43,4 @@ Use named synthetic fixtures in a single mixed batch. The expected outcomes are 
 - Open a saved investigation after changing a fixture. Verify the recorded evidence, analyst priority and exported report remain reproducible. Compare the new investigation beside it.
 - Show one case in which removing a source changes priority and another in which the warning survives. Explain the difference.
 - Report fixture agreement separately from live performance. Calculate false-positive rates only with an independently labeled evaluation set, documented sample selection and denominators.
-- Review public-facing material for private IPs, provider redistribution restrictions, secrets and unsupported claims. Confirm the demo runs from a clean checkout without API keys.
+- Review public-facing material for private IPs, provider redistribution restrictions, secrets and unsupported claims. Confirm offline verification passes from a clean checkout without API keys.

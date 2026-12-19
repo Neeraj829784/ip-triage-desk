@@ -58,7 +58,7 @@ def test_defanged_lookup_sends_normalized_address_and_renders_evidence(provider,
     assert "&lt;b&gt;Example ISP&lt;/b&gt;" in response.text
     assert "<dd>Example network</dd>" in response.text
     assert "<dd>example.test</dd>" in response.text
-    assert "Synthetic evidence" not in response.text
+    assert "AbuseIPDB" in response.text
     assert MOCK_KEY not in response.text
     assert MOCK_KEY not in caplog.text
     provider.assert_called_once()
@@ -83,11 +83,62 @@ def test_skipped_addresses_never_call_provider_with_a_key(provider, raw):
     provider.assert_not_called()
 
 
-def test_demo_never_calls_live_provider_with_a_key(provider):
+def test_removed_route_cannot_return_provider_evidence(provider):
     with app.test_client() as client:
         response = client.post("/demo", data={"case": "low-score"})
 
-    assert "Offline demo · Synthetic evidence" in response.text
+    assert response.status_code == 404
+    provider.assert_not_called()
+
+
+def test_dashboard_disables_lookup_with_no_credentials(provider, monkeypatch):
+    monkeypatch.delenv("ABUSEIPDB_API_KEY")
+    with app.test_client() as client:
+        response = client.get("/")
+
+    assert response.status_code == 200
+    assert "AbuseIPDB key required" in response.text
+    assert 'type="submit" disabled' in response.text
+    assert response.text.count("<form ") == 1
+    assert "/demo" not in response.text
+    provider.assert_not_called()
+
+
+def test_dashboard_enables_only_the_real_lookup(provider):
+    with app.test_client() as client:
+        response = client.get("/")
+
+    assert response.status_code == 200
+    assert "Ready for a lookup" in response.text
+    assert 'type="submit">Analyze' in response.text
+    assert response.text.count("<form ") == 1
+    assert "/demo" not in response.text
+    assert MOCK_KEY not in response.text
+    provider.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("headers", "status"),
+    [
+        ({"Host": "outside.example"}, 400),
+        ({"Origin": "https://outside.example"}, 403),
+        ({"Origin": "http://localhost:8000"}, 403),
+        ({"Sec-Fetch-Site": "cross-site"}, 403),
+    ],
+)
+def test_foreign_web_requests_cannot_use_provider_quota(provider, headers, status):
+    with app.test_client() as client:
+        response = client.post("/lookup", headers=headers, data={"ip": "8.8.8.8"})
+
+    assert response.status_code == status
+    provider.assert_not_called()
+
+
+def test_oversized_requests_stop_before_provider(provider):
+    with app.test_client() as client:
+        response = client.post("/lookup", data={"ip": "x" * 4097})
+
+    assert response.status_code == 413
     provider.assert_not_called()
 
 
