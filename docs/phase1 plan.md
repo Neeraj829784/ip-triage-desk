@@ -1,0 +1,41 @@
+# Phase 1 · Single IP reputation lookup
+
+**Beginner · v1.0.0 · 21–27 hours at three hours per session**
+
+An analyst can enter one IPv4 address, see why it was accepted or skipped and read the evidence behind a preliminary verdict. A reviewer can run the same workflow offline without an account.
+
+[Next phase](phase2%20plan.md)
+
+## Implementation order
+
+- [ ] **1.1 · Establish a runnable local application.** Create a Python virtual environment and a minimal Flask app. Record dependencies and setup commands. Add Git exclusions before creating local secrets, caches or test artifacts. Provide a placeholder-only `.env.example`. Serve a single page on 127.0.0.1 with debug mode off by default. Verify startup from a fresh environment.
+- [ ] **1.2 · Validate one address.** Trim surrounding whitespace, convert literal `[.]` separators and parse with Python's `ipaddress` module. Reject multiple inputs, unsupported IPv6, malformed text and non-public IPv4 ranges, including multicast and shared address space. Show an actionable reason. Verify rejected submissions produce zero provider calls.
+- [ ] **1.3 · Build the offline path first.** Offer named synthetic cases for a low score, strong warning, no reports and timeout. Feed fixtures through the same result handling and template used for live checks. Use an explicit demo selector with a visible label. Never invent a live result for an arbitrary pasted IP. Verify the demo works with networking disabled and no keys.
+- [ ] **1.4 · Integrate AbuseIPDB.** Call the read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint) with a server-side key and a documented 90-day reporting window. Read the confidence score, report counts, distinct reporters, last report date and available country, ISP, usage and domain metadata. Handle missing fields, invalid credentials, timeouts, quota limits and invalid responses. Confirm secrets stay out of the browser and logs.
+- [ ] **1.5 · Explain the preliminary verdict.** Apply the rules below in a pure function. Return the label, evidence and a short reason. Show the normalized address, provider, reporting window and lookup time. Keep the original provider confidence label visible so the analyst can tell where the value came from.
+- [ ] **1.6 · Finish the analyst view.** Add a compact dark layout with an input label, Analyze, Clear, loading feedback and accessible error states. Keep the reason beside the verdict. Check keyboard navigation, narrow screens and repeated submissions. Clear stale results when another request starts.
+- [ ] **1.7 · Verify and document the release.** Add focused tests for validation, thresholds and provider failures. Write setup, offline demo, optional live setup and troubleshooting instructions. Include a synthetic screenshot and a short description of data sent to the provider. Reproduce the instructions in a clean environment.
+
+## Preliminary decision rules
+
+Apply the first matching condition. These thresholds are a project choice for triage. They do not estimate the probability that an address is malicious.
+
+| Condition | Output | Explanation |
+| --- | --- | --- |
+| Rejected input | Skipped | Show the validation reason |
+| Failure, unusable response or no reports in the window | Unknown | State the exact evidence gap |
+| Usable score of 60–100 with reports | High | Show score, report count and last report |
+| Usable score of 25–59 with reports | Medium | Explain why review is warranted |
+| Usable score of 0–24 with reports | Low | Explain the limited reported concern |
+
+An absent score, a value outside 0–100 or inconsistent fields require an explicit data-quality message. A zero score with zero reports must remain Unknown.
+
+## Release checks
+
+| Exercise | Expected observation |
+| --- | --- |
+| Parse `8[.]8[.]8[.]8` against a mocked provider | One request for `8.8.8.8` |
+| Submit `abc`, `127.0.0.1`, `10.0.0.1`, `100.64.0.1` or `224.0.0.1` | Each is skipped before lookup |
+| Supply scores 24, 25, 59 and 60 with usable reports | Low, Medium, Medium and High respectively |
+| Simulate no reports, HTTP 429 and timeout | Three distinct explanations, each Unknown |
+| Switch from a successful result to a failed lookup | No stale score or previous IP remains |
