@@ -4,18 +4,19 @@ IP Triage Desk is a local Flask application for reviewing public IPv4 reputation
 
 ## Run locally on Ubuntu
 
-Use Python 3.12 from the project directory. If creating the virtual environment reports that `ensurepip` is unavailable, install Ubuntu's `python3.12-venv` package first. Create an AbuseIPDB API key and enter it when the terminal prompts you.
+Use Python 3.12 from the project directory. If creating the virtual environment reports that `ensurepip` is unavailable, install Ubuntu's `python3.12-venv` package first.
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
-read -r -s -p 'AbuseIPDB API key: ' ABUSEIPDB_API_KEY
-printf '\n'
-export ABUSEIPDB_API_KEY
+if [ ! -e .env ]; then install -m 600 .env.example .env; fi
+nano .env
 .venv/bin/python app.py
 ```
 
-Open [IP Triage Desk](http://127.0.0.1:5000/) in a browser. [Waitress](https://flask.palletsprojects.com/en/stable/deploying/waitress/) serves the app on the machine's IPv4 loopback address. Press Ctrl+C to stop it. Entering the key at the terminal prompt keeps the value out of command history.
+In `.env`, paste your key after `ABUSEIPDB_API_KEY=`. Git ignores this file. The app reads it at startup and keeps any value already exported in the server environment. Restart the app after changing the file.
+
+Open [IP Triage Desk](http://127.0.0.1:5000/) in a browser. [Waitress](https://flask.palletsprojects.com/en/stable/deploying/waitress/) serves the app on the machine's IPv4 loopback address. Press Ctrl+C to stop it.
 
 Installing the pinned packages in [requirements.txt](requirements.txt) requires access to a package index. Lookups require the server-side key and a connection to AbuseIPDB.
 
@@ -55,7 +56,7 @@ Use Tab to navigate and Enter to submit. A new lookup hides the previous result 
 | --- | --- |
 | The browser cannot open the page | Start the app with `.venv/bin/python app.py`. Open `http://127.0.0.1:5000/` on the same machine. |
 | The server reports that port 5000 is in use | Run `ss -ltnp 'sport = :5000'` and check whether an earlier IP Triage Desk process is still running. Stop it from its terminal or free the port before restarting. |
-| The app reports **AbuseIPDB key required** or **Credentials rejected** | Export a valid AbuseIPDB key in the Ubuntu terminal that starts the app, then restart it. |
+| The app reports **AbuseIPDB key required** or **Credentials rejected** | Check the key in `.env` and restart the app. If the key is also exported in the terminal, that value takes precedence. |
 | The app reports **Quota exhausted** | Wait for the provider’s reset before submitting again. |
 | The result shows **No reports** | The provider answered and returned no reports within the selected window. The score and report count remain separate fields. |
 

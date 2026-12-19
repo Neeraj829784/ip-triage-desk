@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from os import getenv
+from pathlib import Path
 
+from dotenv import load_dotenv
 from flask import Flask, abort, render_template, request
 from waitress import serve
 
@@ -63,5 +65,10 @@ def lookup():
     return render_desk(result=result, checked_at=datetime.now(UTC))
 
 
-if __name__ == "__main__":
+def main():
+    load_dotenv(Path(__file__).resolve().with_name(".env"), override=False, interpolate=False)
     serve(app, host="127.0.0.1", port=5000, max_request_body_size=MAX_REQUEST_BYTES)
+
+
+if __name__ == "__main__":
+    main()

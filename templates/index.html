@@ -40,7 +40,7 @@
               <button class="button primary" type="submit"{% if not lookup_enabled %} disabled{% endif %}>Analyze</button>
             </form>
             {% if not lookup_enabled %}
-              <p id="lookup-setup" class="setup-note">Set <code>ABUSEIPDB_API_KEY</code> on the server and restart the app to enable lookups.</p>
+              <p id="lookup-setup" class="setup-note">Set <code>ABUSEIPDB_API_KEY</code> in the project's <code>.env</code> file and restart the app to enable lookups.</p>
             {% endif %}
           </section>
         </div>

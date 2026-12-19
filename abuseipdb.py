@@ -17,7 +17,7 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult:
     if not api_key:
         return LookupResult(
             address, LookupStatus.MISSING_CREDENTIALS,
-            "Set ABUSEIPDB_API_KEY in the server environment to run live checks.",
+            "Set ABUSEIPDB_API_KEY in .env or in the server environment and restart the app.",
         )
     if not api_key.isascii() or not api_key.isprintable() or " " in api_key:
         return LookupResult(
