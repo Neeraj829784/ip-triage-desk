@@ -1,8 +1,14 @@
 from flask import Flask, render_template, request
 
+from demo import DEMO_CASES, demo_lookup
 from validation import InvalidAddress, validate_address
 
 app = Flask(__name__)
+
+
+@app.context_processor
+def demo_options():
+    return {"demo_cases": DEMO_CASES}
 
 
 @app.get("/")
@@ -22,6 +28,15 @@ def lookup():
         return render_template("index.html", error=str(error)), 400
 
     return render_template("index.html", address=address)
+
+
+@app.post("/demo")
+def run_demo():
+    case = request.form.get("case", "")
+    if case not in DEMO_CASES:
+        return render_template("index.html", demo_error="Choose an offline demo case."), 400
+
+    return render_template("index.html", result=demo_lookup(case), demo_case=case)
 
 
 if __name__ == "__main__":

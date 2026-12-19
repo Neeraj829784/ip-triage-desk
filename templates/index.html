@@ -18,7 +18,7 @@
       }
       p { color: #cbd5e1; }
       label { display: block; font-weight: 600; }
-      input, button {
+      input, select, button {
         background: #1f2937;
         border: 1px solid #8997aa;
         border-radius: .35rem;
@@ -29,6 +29,9 @@
         padding: .4rem .65rem;
       }
       :focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
+      section { border-top: 1px solid #465366; margin-top: 1.5rem; padding-top: .5rem; }
+      dt { font-weight: 600; }
+      dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
@@ -46,7 +49,52 @@
         <p id="ip-error" role="alert"><strong>Skipped.</strong> {{ error }}</p>
       {% elif address %}
         <p><strong>Accepted.</strong> Normalized address <code>{{ address }}</code>.</p>
-        <p>Reputation lookups will be added in a later task.</p>
+        <p>Live reputation lookups will be added in a later task.</p>
+      {% endif %}
+
+      <section aria-labelledby="demo-title">
+        <h2 id="demo-title">Offline demo</h2>
+        <p id="demo-help">Run a synthetic case without sending an address to any provider.</p>
+        <form action="{{ url_for('run_demo') }}" method="post">
+          <label for="case">Demo case</label>
+          <select id="case" name="case" aria-describedby="demo-help{% if demo_error %} demo-error{% endif %}"
+                  {% if demo_error %}aria-invalid="true"{% endif %}>
+            <option value="">Choose a case</option>
+            {% for case, label in demo_cases.items() %}
+              <option value="{{ case }}"{% if case == demo_case %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Run demo</button>
+        </form>
+        {% if demo_error %}
+          <p id="demo-error" role="alert">{{ demo_error }}</p>
+        {% endif %}
+      </section>
+
+      {% if result %}
+        <section aria-labelledby="result-title">
+          <h2 id="result-title">Lookup result</h2>
+          {% if demo_case %}
+            <p><strong>Offline demo · Synthetic evidence</strong></p>
+          {% endif %}
+          <p>Address <code>{{ result.address }}</code></p>
+          <p><strong>{{ result.status }}</strong> · {{ result.detail }}</p>
+          <p>Reporting window {{ result.window_days }} days</p>
+          {% if result.evidence %}
+            <dl>
+              <dt>AbuseIPDB confidence score</dt>
+              <dd>{{ result.evidence.score }} / 100</dd>
+              <dt>Reports</dt>
+              <dd>{{ result.evidence.total_reports }}</dd>
+              <dt>Distinct reporters</dt>
+              <dd>{{ result.evidence.distinct_reporters }}</dd>
+              {% if result.evidence.last_reported_at %}
+                <dt>Last report</dt>
+                <dd>{{ result.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+              {% endif %}
+            </dl>
+          {% endif %}
+        </section>
       {% endif %}
     </main>
   </body>

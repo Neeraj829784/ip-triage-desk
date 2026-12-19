@@ -1,6 +1,6 @@
 # IP Triage Desk
 
-IP Triage Desk is a local Flask project for prioritizing public IPv4 addresses for investigation. The current build validates one address without credentials. Reputation lookups will come later.
+IP Triage Desk is a local Flask project for prioritizing public IPv4 addresses for investigation. The current build validates one address and runs synthetic lookup cases without credentials. Live reputation lookups will come later.
 
 ## Run locally on Ubuntu
 
@@ -29,6 +29,12 @@ To confirm the listening address, run `ss -ltnp 'sport = :5000'` and look for `1
 ## Validate one address
 
 Submit `8[.]8[.]8[.]8` to see the normalized address `8.8.8.8`. Try `10[.]0[.]0[.]5` to see why a private address is skipped. Validation checks the address format and known ranges without attempting to contact the address or a provider.
+
+## Try the offline demo
+
+Choose a case under **Offline demo** and select **Run demo**. Compare **Low score with reports** and **No reports**. Both show zero as the provider score, and only the first has reports. **Strong warning** shows an example with a high provider score. **Timeout** shows a failed lookup without a score or report count.
+
+Demo cases use fixed synthetic evidence and reserved documentation addresses. Running a case sends no provider request. Pasting a documentation address into the address form still skips it.
 
 ## Run the offline tests
 
