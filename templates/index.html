@@ -17,12 +17,37 @@
         padding: 0 1.25rem;
       }
       p { color: #cbd5e1; }
+      label { display: block; font-weight: 600; }
+      input, button {
+        background: #1f2937;
+        border: 1px solid #8997aa;
+        border-radius: .35rem;
+        color: inherit;
+        font: inherit;
+        margin: .35rem .25rem .35rem 0;
+        max-width: 100%;
+        padding: .4rem .65rem;
+      }
+      :focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
     </style>
   </head>
   <body>
     <main>
       <h1>IP Triage Desk</h1>
-      <p>The local application is running. IP reputation lookups are planned for a later task.</p>
+      <form action="{{ url_for('lookup') }}" method="post">
+        <label for="ip">Public IPv4 address</label>
+        <p id="ip-help">Enter one address. Dots and [.] separators are accepted.</p>
+        <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
+               aria-describedby="ip-help{% if error %} ip-error{% endif %}"
+               {% if error %}aria-invalid="true"{% endif %}>
+        <button type="submit">Validate address</button>
+      </form>
+      {% if error %}
+        <p id="ip-error" role="alert"><strong>Skipped.</strong> {{ error }}</p>
+      {% elif address %}
+        <p><strong>Accepted.</strong> Normalized address <code>{{ address }}</code>.</p>
+        <p>Reputation lookups will be added in a later task.</p>
+      {% endif %}
     </main>
   </body>
 </html>
