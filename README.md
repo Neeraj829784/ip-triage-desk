@@ -43,7 +43,7 @@ export ABUSEIPDB_API_KEY
 
 **Check with AbuseIPDB** sends the normalized public IPv4 address, a 90-day window and the API key over HTTPS to AbuseIPDB's read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint). The key is sent in a server-side request header. The lookup uses a 3-second connection timeout and a 5-second read timeout. A request that hits a quota limit shows the wait time when the provider supplies it. The app makes one attempt per submission with no automatic retries or redirects.
 
-A response with zero reports means the provider supplied no reports for the window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses get separate explanations. These are provider outcomes. The project risk verdict will be added in a later task.
+A response with zero reports means the provider supplied no reports for the window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses each produce **Unknown** with a specific explanation. With usable reports, scores of 0–24, 25–59 and 60–100 produce **Low**, **Medium** and **High** respectively. These are project triage thresholds. The page also shows the original AbuseIPDB confidence score so you can trace the verdict.
 
 ## Try the offline demo
 

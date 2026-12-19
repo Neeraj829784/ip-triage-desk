@@ -7,6 +7,7 @@ REPORT_WINDOW_DAYS = 90
 
 
 class LookupStatus(StrEnum):
+    SKIPPED = "Skipped"
     USABLE = "Evidence available"
     NO_RECORD = "No reports"
     TIMEOUT = "Timeout"
@@ -31,7 +32,7 @@ class Evidence:
 
 @dataclass(frozen=True)
 class LookupResult:
-    address: IPv4Address
+    address: IPv4Address | None
     status: LookupStatus
     detail: str
     evidence: Evidence | None = None

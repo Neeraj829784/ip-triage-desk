@@ -78,25 +78,28 @@
             <p>Source AbuseIPDB</p>
           {% endif %}
           <p>Address <code>{{ result.address }}</code></p>
-          <p><strong>{{ result.status }}</strong> · {{ result.detail }}</p>
+          <p>Risk <strong>{{ verdict.risk }}</strong> · {{ verdict.reason }}</p>
+          <p>Lookup status <strong>{{ result.status }}</strong></p>
+          <p>Evidence quality <strong>{{ "Usable reports" if verdict.risk != "Unknown" else "Insufficient" }}</strong></p>
           <p>Reporting window {{ result.window_days }} days</p>
-          {% if result.evidence %}
+          <p>Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+          {% if verdict.evidence %}
             <dl>
               <dt>AbuseIPDB confidence score</dt>
-              <dd>{{ result.evidence.score }} / 100</dd>
+              <dd>{{ verdict.evidence.score }} / 100</dd>
               <dt>Reports</dt>
-              <dd>{{ result.evidence.total_reports }}</dd>
+              <dd>{{ verdict.evidence.total_reports }}</dd>
               <dt>Distinct reporters</dt>
-              <dd>{{ result.evidence.distinct_reporters }}</dd>
-              {% if result.evidence.last_reported_at %}
+              <dd>{{ verdict.evidence.distinct_reporters }}</dd>
+              {% if verdict.evidence.last_reported_at %}
                 <dt>Last report</dt>
-                <dd>{{ result.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+                <dd>{{ verdict.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
               {% endif %}
               {% for label, value in [
-                ("Country code", result.evidence.country_code),
-                ("ISP", result.evidence.isp),
-                ("Usage type", result.evidence.usage_type),
-                ("Domain", result.evidence.domain)
+                ("Country code", verdict.evidence.country_code),
+                ("ISP", verdict.evidence.isp),
+                ("Usage type", verdict.evidence.usage_type),
+                ("Domain", verdict.evidence.domain)
               ] %}
                 {% if value %}
                   <dt>{{ label }}</dt>

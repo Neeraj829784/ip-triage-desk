@@ -7,15 +7,15 @@ from app import app
 
 
 @pytest.mark.parametrize(
-    ("case", "address", "status", "score", "reports"),
+    ("case", "address", "status", "risk", "score", "reports"),
     [
-        ("low-score", "192.0.2.10", "Evidence available", "0 / 100", "2"),
-        ("strong-warning", "198.51.100.20", "Evidence available", "92 / 100", "18"),
-        ("no-reports", "203.0.113.30", "No reports", "0 / 100", "0"),
-        ("timeout", "203.0.113.40", "Timeout", None, None),
+        ("low-score", "192.0.2.10", "Evidence available", "Low", "0 / 100", "2"),
+        ("strong-warning", "198.51.100.20", "Evidence available", "High", "92 / 100", "18"),
+        ("no-reports", "203.0.113.30", "No reports", "Unknown", "0 / 100", "0"),
+        ("timeout", "203.0.113.40", "Timeout", "Unknown", None, None),
     ],
 )
-def test_demo_cases_use_synthetic_evidence_offline(monkeypatch, case, address, status, score, reports):
+def test_demo_cases_use_synthetic_evidence_offline(monkeypatch, case, address, status, risk, score, reports):
     monkeypatch.delenv("ABUSEIPDB_API_KEY", raising=False)
     with app.test_client() as client, patch.object(socket, "socket") as outbound_socket:
         response = client.post("/demo", data={"case": case, "ip": "8.8.8.8"})
@@ -24,6 +24,8 @@ def test_demo_cases_use_synthetic_evidence_offline(monkeypatch, case, address, s
     assert "Offline demo · Synthetic evidence" in response.text
     assert f"<code>{address}</code>" in response.text
     assert f"<strong>{status}</strong>" in response.text
+    assert f"<strong>{risk}</strong>" in response.text
+    assert 'Checked at <time datetime="' in response.text
     assert "8.8.8.8" not in response.text
     if score is None:
         assert "AbuseIPDB confidence score" not in response.text
