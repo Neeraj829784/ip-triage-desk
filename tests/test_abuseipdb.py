@@ -49,7 +49,7 @@ def test_defanged_lookup_sends_normalized_address_and_renders_evidence(provider,
     assert response.headers["Cache-Control"] == "no-store"
     assert "Evidence available" in response.text
     assert "<code>8.8.8.8</code>" in response.text
-    assert "Reporting window 90 days" in response.text
+    assert "<span>Reporting window</span> <strong>90 days</strong>" in response.text
     assert "0 / 100" in response.text
     assert "<dd>2</dd>" in response.text
     assert "<dd>1</dd>" in response.text

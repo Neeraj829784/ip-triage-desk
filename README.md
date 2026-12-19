@@ -51,7 +51,9 @@ Choose a case under **Offline demo** and select **Run demo**. Compare **Low scor
 
 Demo cases use fixed synthetic evidence and reserved documentation addresses. Running a case sends no provider request. Pasting a documentation address into the address form still skips it.
 
-Both forms work with a keyboard. A new submission hides the previous result while it waits for the server. **Clear** returns to a fresh page with empty controls and no result.
+All four demo cases are visible together. Use Tab to reach the case group, the arrow keys to choose a case, and Tab then Enter to run it. A new submission hides the previous result while it waits for the server. **Clear** returns to a fresh page with empty controls and no result.
+
+The threshold scale marks the provider score when reports support a verdict. A zero score with no reports remains visible in the evidence without a marker on the risk scale.
 
 ![IP Triage Desk showing the Strong warning case with synthetic evidence, a High verdict, and a provider score of 92.](docs/images/phase-1-demo.png)
 

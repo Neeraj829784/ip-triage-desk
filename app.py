@@ -7,14 +7,18 @@ from abuseipdb import check_address
 from demo import DEMO_CASES, demo_lookup
 from lookup_result import LookupResult, LookupStatus
 from validation import InvalidAddress, validate_address
-from verdict import explain_verdict
+from verdict import HIGH_SCORE_MINIMUM, MEDIUM_SCORE_MINIMUM, explain_verdict
 
 app = Flask(__name__)
 
 
 @app.context_processor
-def demo_options():
-    return {"demo_cases": DEMO_CASES}
+def dashboard_options():
+    return {
+        "demo_cases": DEMO_CASES,
+        "medium_score_minimum": MEDIUM_SCORE_MINIMUM,
+        "high_score_minimum": HIGH_SCORE_MINIMUM,
+    }
 
 
 @app.get("/")
