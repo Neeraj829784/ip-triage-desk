@@ -41,7 +41,7 @@ export ABUSEIPDB_API_KEY
 .venv/bin/python app.py
 ```
 
-**Check with AbuseIPDB** sends the normalized public IPv4 address, a 90-day window and the API key over HTTPS to AbuseIPDB's read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint). The key is sent in a server-side request header. The lookup uses a 3-second connection timeout and a 5-second read timeout. A request that hits a quota limit shows the wait time when the provider supplies it. The app makes one attempt per submission with no automatic retries or redirects.
+**Analyze** sends the normalized public IPv4 address, a 90-day window and the API key over HTTPS to AbuseIPDB's read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint). The key is sent in a server-side request header. The lookup uses a 3-second connection timeout and a 5-second read timeout. A request that hits a quota limit shows the wait time when the provider supplies it. The app makes one attempt per submission with no automatic retries or redirects.
 
 A response with zero reports means the provider supplied no reports for the window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses each produce **Unknown** with a specific explanation. With usable reports, scores of 0–24, 25–59 and 60–100 produce **Low**, **Medium** and **High** respectively. These are project triage thresholds. The page also shows the original AbuseIPDB confidence score so you can trace the verdict.
 
@@ -50,6 +50,8 @@ A response with zero reports means the provider supplied no reports for the wind
 Choose a case under **Offline demo** and select **Run demo**. Compare **Low score with reports** and **No reports**. Both show zero as the provider score, and only the first has reports. **Strong warning** shows an example with a high provider score. **Timeout** shows a failed lookup without a score or report count.
 
 Demo cases use fixed synthetic evidence and reserved documentation addresses. Running a case sends no provider request. Pasting a documentation address into the address form still skips it.
+
+Both forms work with a keyboard. A new submission hides the previous result while it waits for the server. **Clear** returns to a fresh page with empty controls and no result.
 
 ## Run the offline tests
 

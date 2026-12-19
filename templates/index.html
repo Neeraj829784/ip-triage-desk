@@ -4,112 +4,121 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>IP Triage Desk</title>
-    <style>
-      body {
-        background: #111827;
-        color: #f3f4f6;
-        font: 1rem/1.6 system-ui, sans-serif;
-        margin: 0;
-      }
-      main {
-        max-width: 40rem;
-        margin: 3rem auto;
-        padding: 0 1.25rem;
-      }
-      p { color: #cbd5e1; }
-      label { display: block; font-weight: 600; }
-      input, select, button {
-        background: #1f2937;
-        border: 1px solid #8997aa;
-        border-radius: .35rem;
-        color: inherit;
-        font: inherit;
-        margin: .35rem .25rem .35rem 0;
-        max-width: 100%;
-        padding: .4rem .65rem;
-      }
-      :focus-visible { outline: 2px solid #93c5fd; outline-offset: 3px; }
-      section { border-top: 1px solid #465366; margin-top: 1.5rem; padding-top: .5rem; }
-      dt { font-weight: 600; }
-      dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='desk.css') }}">
+    <script defer src="{{ url_for('static', filename='desk.js') }}"></script>
   </head>
   <body>
-    <main>
-      <h1>IP Triage Desk</h1>
-      <form action="{{ url_for('lookup') }}" method="post">
-        <label for="ip">Public IPv4 address</label>
-        <p id="ip-help">Enter one address. Dots and [.] separators are accepted.
-          A live check sends the normalized public IPv4 address to AbuseIPDB.</p>
-        <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
-               aria-describedby="ip-help{% if error %} ip-error{% endif %}"
-               {% if error %}aria-invalid="true"{% endif %}>
-        <button type="submit">Check with AbuseIPDB</button>
-      </form>
-      {% if error %}
-        <p id="ip-error" role="alert"><strong>Skipped.</strong> {{ error }}</p>
-      {% endif %}
+    <main class="desk">
+      <header class="desk-header">
+        <div>
+          <h1>IP Triage Desk</h1>
+          <p>Review reputation evidence for one public IPv4 address.</p>
+        </div>
+        <a class="button secondary" href="{{ url_for('index') }}">Clear</a>
+      </header>
 
-      <section aria-labelledby="demo-title">
-        <h2 id="demo-title">Offline demo</h2>
-        <p id="demo-help">Run a synthetic case without sending an address to any provider.</p>
-        <form action="{{ url_for('run_demo') }}" method="post">
-          <label for="case">Demo case</label>
-          <select id="case" name="case" aria-describedby="demo-help{% if demo_error %} demo-error{% endif %}"
-                  {% if demo_error %}aria-invalid="true"{% endif %}>
-            <option value="">Choose a case</option>
-            {% for case, label in demo_cases.items() %}
-              <option value="{{ case }}"{% if case == demo_case %} selected{% endif %}>{{ label }}</option>
-            {% endfor %}
-          </select>
-          <button type="submit">Run demo</button>
-        </form>
-        {% if demo_error %}
-          <p id="demo-error" role="alert">{{ demo_error }}</p>
-        {% endif %}
-      </section>
-
-      {% if result %}
-        <section aria-labelledby="result-title">
-          <h2 id="result-title">Lookup result</h2>
-          {% if demo_case %}
-            <p><strong>Offline demo · Synthetic evidence</strong></p>
-          {% else %}
-            <p>Source AbuseIPDB</p>
-          {% endif %}
-          <p>Address <code>{{ result.address }}</code></p>
-          <p>Risk <strong>{{ verdict.risk }}</strong> · {{ verdict.reason }}</p>
-          <p>Lookup status <strong>{{ result.status }}</strong></p>
-          <p>Evidence quality <strong>{{ "Usable reports" if verdict.risk != "Unknown" else "Insufficient" }}</strong></p>
-          <p>Reporting window {{ result.window_days }} days</p>
-          <p>Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
-          {% if verdict.evidence %}
-            <dl>
-              <dt>AbuseIPDB confidence score</dt>
-              <dd>{{ verdict.evidence.score }} / 100</dd>
-              <dt>Reports</dt>
-              <dd>{{ verdict.evidence.total_reports }}</dd>
-              <dt>Distinct reporters</dt>
-              <dd>{{ verdict.evidence.distinct_reporters }}</dd>
-              {% if verdict.evidence.last_reported_at %}
-                <dt>Last report</dt>
-                <dd>{{ verdict.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+      <div class="dashboard">
+        <div class="controls">
+          <section class="panel" aria-labelledby="live-title">
+            <h2 id="live-title">Live lookup</h2>
+            <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking AbuseIPDB…">
+              <label for="ip">Public IPv4 address</label>
+              <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
+                     value="{{ result.address if result and not demo_case else '' }}"
+                     aria-describedby="ip-help{% if error %} ip-error{% endif %}"
+                     {% if error %}aria-invalid="true"{% endif %}>
+              <p id="ip-help" class="help">Dots and [.] are accepted. Analyze sends the normalized address to AbuseIPDB.</p>
+              {% if error %}
+                <p id="ip-error" class="error" role="alert" data-prior-output><strong>Skipped.</strong> {{ error }}</p>
               {% endif %}
-              {% for label, value in [
-                ("Country code", verdict.evidence.country_code),
-                ("ISP", verdict.evidence.isp),
-                ("Usage type", verdict.evidence.usage_type),
-                ("Domain", verdict.evidence.domain)
-              ] %}
-                {% if value %}
-                  <dt>{{ label }}</dt>
-                  <dd>{{ value }}</dd>
+              <button class="button primary" type="submit">Analyze</button>
+            </form>
+          </section>
+
+          <section class="panel" aria-labelledby="demo-title">
+            <h2 id="demo-title">Offline demo</h2>
+            <p id="demo-help" class="help">Run a synthetic case without contacting a provider.</p>
+            <form action="{{ url_for('run_demo') }}" method="post" data-submit-message="Loading demo…">
+              <label for="case">Demo case</label>
+              <select id="case" name="case" aria-describedby="demo-help{% if demo_error %} demo-error{% endif %}"
+                      {% if demo_error %}aria-invalid="true"{% endif %}>
+                <option value="">Choose a case</option>
+                {% for case, label in demo_cases.items() %}
+                  <option value="{{ case }}"{% if case == demo_case %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+              </select>
+              {% if demo_error %}
+                <p id="demo-error" class="error" role="alert" data-prior-output>{{ demo_error }}</p>
+              {% endif %}
+              <button class="button secondary" type="submit">Run demo</button>
+            </form>
+          </section>
+        </div>
+
+        <div>
+          <p id="lookup-progress" class="progress" role="status"></p>
+          <section class="panel results" aria-labelledby="result-title" data-prior-output>
+            {% if result %}
+              <header class="result-heading">
+                <h2 id="result-title" tabindex="-1" data-result-focus>Lookup result</h2>
+                {% if demo_case %}
+                  <p class="demo-label">Offline demo · Synthetic evidence</p>
                 {% endif %}
-              {% endfor %}
-            </dl>
-          {% endif %}
-        </section>
-      {% endif %}
+              </header>
+              <p class="address"><code>{{ result.address }}</code></p>
+              <div class="verdict">
+                <p>Risk <span class="risk risk-{{ verdict.risk.name|lower }}"><strong>{{ verdict.risk }}</strong></span></p>
+                <p>{{ verdict.reason }}</p>
+              </div>
+              <div class="facts">
+                <p>Lookup status <strong>{{ result.status }}</strong></p>
+                <p>Evidence quality <strong>{{ "Usable reports" if verdict.risk != "Unknown" else "Insufficient" }}</strong></p>
+                <p>Source <strong>{{ "AbuseIPDB-style fixture" if demo_case else "AbuseIPDB" }}</strong></p>
+                <p>Reporting window {{ result.window_days }} days</p>
+                <p>Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+              </div>
+              {% if verdict.evidence %}
+                <dl class="evidence">
+                  <div>
+                    <dt>AbuseIPDB confidence score</dt>
+                    <dd>{{ verdict.evidence.score }} / 100</dd>
+                  </div>
+                  <div>
+                    <dt>Reports</dt>
+                    <dd>{{ verdict.evidence.total_reports }}</dd>
+                  </div>
+                  <div>
+                    <dt>Distinct reporters</dt>
+                    <dd>{{ verdict.evidence.distinct_reporters }}</dd>
+                  </div>
+                  {% if verdict.evidence.last_reported_at %}
+                    <div>
+                      <dt>Last report</dt>
+                      <dd>{{ verdict.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+                    </div>
+                  {% endif %}
+                  {% for label, value in [
+                    ("Country code", verdict.evidence.country_code),
+                    ("ISP", verdict.evidence.isp),
+                    ("Usage type", verdict.evidence.usage_type),
+                    ("Domain", verdict.evidence.domain)
+                  ] %}
+                    {% if value %}
+                      <div>
+                        <dt>{{ label }}</dt>
+                        <dd>{{ value }}</dd>
+                      </div>
+                    {% endif %}
+                  {% endfor %}
+                </dl>
+              {% endif %}
+            {% else %}
+              <h2 id="result-title">Results</h2>
+              <p>Analyze an address or run an offline demo case to see the evidence here.</p>
+            {% endif %}
+          </section>
+        </div>
+      </div>
     </main>
   </body>
 </html>
