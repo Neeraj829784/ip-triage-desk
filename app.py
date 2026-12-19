@@ -5,20 +5,15 @@ from flask import Flask, render_template, request
 
 from abuseipdb import check_address
 from demo import DEMO_CASES, demo_lookup
-from lookup_result import LookupResult, LookupStatus
+from lookup_result import LookupResult
 from validation import InvalidAddress, validate_address
-from verdict import HIGH_SCORE_MINIMUM, MEDIUM_SCORE_MINIMUM, explain_verdict
 
 app = Flask(__name__)
 
 
 @app.context_processor
 def dashboard_options():
-    return {
-        "demo_cases": DEMO_CASES,
-        "medium_score_minimum": MEDIUM_SCORE_MINIMUM,
-        "high_score_minimum": HIGH_SCORE_MINIMUM,
-    }
+    return {"demo_cases": DEMO_CASES}
 
 
 @app.get("/")
@@ -27,13 +22,9 @@ def index():
 
 
 def render_lookup(result: LookupResult, *, demo_case: str | None = None):
-    verdict = explain_verdict(result)
-    if result.status == LookupStatus.SKIPPED:
-        return render_template("index.html", error=verdict.reason), 400
     return render_template(
         "index.html",
         result=result,
-        verdict=verdict,
         checked_at=datetime.now(UTC),
         demo_case=demo_case,
     ), {"Cache-Control": "no-store"}
@@ -43,12 +34,12 @@ def render_lookup(result: LookupResult, *, demo_case: str | None = None):
 def lookup():
     submitted = request.form.getlist("ip")
     if len(submitted) > 1:
-        return render_lookup(LookupResult(None, LookupStatus.SKIPPED, "Enter one IPv4 address at a time."))
+        return render_template("index.html", error="Enter one IPv4 address at a time."), 400
 
     try:
         address = validate_address(submitted[0] if submitted else "")
     except InvalidAddress as error:
-        return render_lookup(LookupResult(None, LookupStatus.SKIPPED, str(error)))
+        return render_template("index.html", error=str(error)), 400
 
     result = check_address(address, getenv("ABUSEIPDB_API_KEY", ""))
     return render_lookup(result)

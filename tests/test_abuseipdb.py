@@ -49,7 +49,7 @@ def test_defanged_lookup_sends_normalized_address_and_renders_evidence(provider,
     assert response.headers["Cache-Control"] == "no-store"
     assert "Evidence available" in response.text
     assert "<code>8.8.8.8</code>" in response.text
-    assert "<span>Reporting window</span> <strong>90 days</strong>" in response.text
+    assert "Reporting window <strong>90 days</strong>" in response.text
     assert "0 / 100" in response.text
     assert "<dd>2</dd>" in response.text
     assert "<dd>1</dd>" in response.text
@@ -101,27 +101,31 @@ def test_missing_credentials_do_not_call_provider(provider, monkeypatch):
     provider.assert_not_called()
 
 
-def test_empty_record_preserves_zero_reports_and_absent_metadata(provider):
-    mock_response(provider, data=evidence(totalReports=0, numDistinctUsers=0, lastReportedAt=None))
+@pytest.mark.parametrize("score", [0, 41])
+def test_empty_record_preserves_provider_score_and_zero_reports(provider, score):
+    mock_response(
+        provider, data=evidence(abuseConfidenceScore=score, totalReports=0, numDistinctUsers=0, lastReportedAt=None),
+    )
     with app.test_client() as client:
         response = client.post("/lookup", data={"ip": "8.8.8.8"})
 
     assert "<strong>No reports</strong>" in response.text
-    assert "<strong>Unknown</strong>" in response.text
-    assert "0 / 100" in response.text
+    assert "No reports in the reporting window." in response.text
+    assert f"<dd>{score} / 100</dd>" in response.text
     assert "Evidence available" not in response.text
     assert "<dt>ISP</dt>" not in response.text
 
 
-@pytest.mark.parametrize(("score", "risk"), [(24, "Low"), (25, "Medium"), (59, "Medium"), (60, "High")])
-def test_release_thresholds_in_rendered_lookup(provider, score, risk):
+@pytest.mark.parametrize("score", [24, 25, 59, 60])
+def test_dashboard_preserves_provider_score_without_project_risk(provider, score):
     mock_response(provider, data=evidence(abuseConfidenceScore=score))
     with app.test_client() as client:
         response = client.post("/lookup", data={"ip": "8.8.8.8"})
 
     assert response.status_code == 200
-    assert f'<span class="risk risk-{risk.lower()}"><strong>{risk}</strong></span>' in response.text
     assert f"<dd>{score} / 100</dd>" in response.text
+    assert 'class="risk ' not in response.text
+    assert 'class="scale-marker"' not in response.text
 
 
 @pytest.mark.parametrize(
@@ -141,7 +145,6 @@ def test_http_failure_details_are_distinct_and_do_not_echo_body(provider, caplog
         response = client.post("/lookup", data={"ip": "8.8.8.8"})
 
     assert message in response.text
-    assert "<strong>Unknown</strong>" in response.text
     assert "AbuseIPDB confidence score" not in response.text
     assert MOCK_KEY not in response.text
     assert MOCK_KEY not in caplog.text
@@ -165,7 +168,6 @@ def test_failed_lookup_after_success_shows_no_stale_evidence(provider, caplog, f
 
     assert "<strong>Evidence available</strong>" in success.text
     assert f"<strong>{status}</strong>" in failure_response.text
-    assert "<strong>Unknown</strong>" in failure_response.text
     assert "AbuseIPDB confidence score" not in failure_response.text
     assert "8.8.8.8" not in failure_response.text
     assert MOCK_KEY not in failure_response.text
@@ -184,7 +186,6 @@ def test_failed_lookup_after_success_shows_no_stale_evidence(provider, caplog, f
         (evidence(abuseConfidenceScore=True), None, "integer confidence score"),
         (evidence(totalReports="2"), None, "integer report and reporter counts"),
         (evidence(numDistinctUsers=3), None, "inconsistent"),
-        (evidence(totalReports=0, numDistinctUsers=0, abuseConfidenceScore=30), None, "inconsistent"),
         (evidence(lastReportedAt=None), None, "without a last report date"),
         (evidence(lastReportedAt="yesterday"), None, "invalid last report date"),
     ],

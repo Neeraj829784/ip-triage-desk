@@ -5,8 +5,8 @@ from lookup_result import Evidence, LookupResult, LookupStatus
 
 
 DEMO_CASES = {
-    "low-score": "Low score with reports",
-    "strong-warning": "Strong warning",
+    "low-score": "Zero score with reports",
+    "strong-warning": "Reports from multiple users",
     "no-reports": "No reports",
     "timeout": "Timeout",
 }

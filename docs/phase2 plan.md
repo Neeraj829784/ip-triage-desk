@@ -9,29 +9,19 @@ Start after [Phase 1](phase1%20plan.md) passes its release checks. An analyst ca
 ## Implementation order
 
 - [ ] **2.1 · Extend validation to batches.** Split comma-separated and multiline input, ignore empty separators and enforce a 25-entry limit before lookups. Reject the whole submission if it exceeds the limit. Normalize before deduplication, preserve first-seen order and show which entries were skipped or duplicated. Reuse Phase 1 validation for each entry.
-- [ ] **2.2 · Add a common provider result.** Adapt AbuseIPDB and add [VirusTotal IP reports](https://docs.virustotal.com/reference/ip-object). Preserve each provider's status, normalized fields, observation time when available and retrieval time in UTC. Keep malicious, suspicious, harmless and undetected counts distinct. Add [GreyNoise Community](https://docs.greynoise.io/docs/using-the-greynoise-community-api) only when free access permits. The two core providers must work independently.
+- [ ] **2.2 · Add side-by-side provider results.** Adapt AbuseIPDB and add [VirusTotal IP reports](https://docs.virustotal.com/reference/ip-object). Show separate provider panels for one address first and reuse them in the batch view. Preserve each provider's status, normalized fields, observation time when available and retrieval time in UTC. Keep malicious, suspicious, harmless and undetected counts distinct. Add [GreyNoise Community](https://docs.greynoise.io/docs/using-the-greynoise-community-api) only when free access permits. The two core providers must work independently.
 - [ ] **2.3 · Cache usable responses in SQLite.** Key rows by normalized IP, provider and lookup parameters. Store normalized fields with retrieval and expiry times. Start with a configurable one-hour lifetime for usable results. Check provider use and retention terms before persisting live data. Never cache a failed request as evidence. Store demo records separately. A repeat lookup should request only missing or expired sources.
 - [ ] **2.4 · Schedule bounded lookups.** Run independent providers concurrently with a small worker pool. Share each provider's quota across active batches, reuse in-flight requests and honor retry timing. Return a batch identifier promptly. Let the page poll progress. Stop retrying at a documented limit, preserve partial results and make interruption visible after restart.
-- [ ] **2.5 · Implement transparent scoring.** Use one deterministic function for all views. Apply the provisional policy below and expose every contribution. Test boundary values, missing observations and provider disagreements before changing the weights.
-- [ ] **2.6 · Build the results table.** Show totals, progress, normalized address, provisional or final risk, responding sources and cache age. Add search, risk filtering, sorting and expandable reasons. Display pending, unavailable, no record and failed states separately. Preserve the original order as a stable tie-breaker.
+- [ ] **2.5 · Summarize provider coverage.** Explain which sources returned evidence, which returned no record and which are still pending or unavailable. Build the summary from the same provider results shown on screen and in exports. Keep each provider's reported fields and any warning visible when another source is missing.
+- [ ] **2.6 · Build the results table.** Show totals, progress, normalized address, responding sources and cache age. Add search, provider status filters, sorting by an explicitly selected provider field and expandable findings. Keep missing values separate from zero when sorting. Preserve the original order as a stable tie-breaker.
 - [ ] **2.7 · Export the investigation.** Generate CSV from the displayed investigation snapshot. Include statuses, reasons, timestamps and a demo indicator. Quote fields correctly and prevent spreadsheet formula execution in text fields. Verify a round trip with commas, quotes and line breaks.
-- [ ] **2.8 · Validate the release.** Expand the offline suite with mocked provider responses, a controllable clock and a temporary database. Document the provider setup, schema, quota behavior and scoring policy. Add a batch screenshot and compare cold and warm request counts.
+- [ ] **2.8 · Validate the release.** Expand the offline suite with mocked provider responses, a controllable clock and a temporary database. Document the provider setup, schema, quota behavior and how to compare findings. Add a batch screenshot and compare cold and warm request counts.
 
-## Proposed scoring policy
+## Provider comparison
 
-Use the Phase 1 score only in that release. In Phase 2, calculate a separate project score from usable evidence.
-
-| Signal | Proposed points |
-| --- | ---: |
-| VirusTotal malicious results, 1–4 or 5 and above | 20 or 40, mutually exclusive |
-| VirusTotal suspicious results | 2 per result, capped at 10 |
-| AbuseIPDB confidence with reports | Half the provider value, rounded down |
-| GreyNoise malicious classification | 15 |
-| GreyNoise recognized service | Context flag pending Phase 3 conflict testing |
-
-Clamp the sum to 0–100 and show the raw contributions. High starts at 60, Medium at 25. Below 25, require usable evidence from both core sources for Low. Otherwise show Unknown and preserve any warning in the details. With no usable evidence, suppress the numeric total entirely. Pending checks must be marked provisional.
-
-Do not subtract points for a familiar service without testing how that affects strong adverse evidence. Record this decision and review it in Phase 3. Avoid points based only on location or hosting type.
+- Present AbuseIPDB's confidence and reports, VirusTotal's scanner categories and any available GreyNoise classification in separate panels.
+- Display measured values with their source and time context. Keep undetected, harmless, no record and unavailable distinct. Preserve a source's warning when another source is pending or fails.
+- Summarize what came back and what is missing in plain language. Leave weighting and investigation priority to the analyst.
 
 ## Release checks
 
@@ -41,8 +31,8 @@ Do not subtract points for a familiar service without testing how that affects s
 | 26 entries | Clear validation error and zero outgoing requests |
 | VirusTotal rate limit while AbuseIPDB succeeds | Partial evidence visible, no tight retry loop |
 | Identical repeat, then one expired source | Zero extra calls, then exactly one refresh for that IP |
-| Five malicious detections and AbuseIPDB confidence 41 | 40 + 20 = 60, High |
-| Only undetected results and an unavailable second source | Unknown with the missing evidence identified |
+| Five malicious detections and AbuseIPDB confidence 41 | Both figures appear in their own source panels with their original units |
+| Only undetected results and an unavailable second source | Display undetected results and identify the unavailable source |
 | Offline batch with external networking disabled | Results, sorting, filtering and CSV still work |
 
 Check current quotas during integration. At [four VirusTotal requests per minute](https://docs.virustotal.com/reference/public-vs-premium-api), 25 uncached addresses can span seven request windows. Simulate the wait with a test clock.

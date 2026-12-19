@@ -1,6 +1,6 @@
 # IP Triage Desk
 
-IP Triage Desk is a local Flask project for prioritizing public IPv4 addresses for investigation. The current build validates one address, runs synthetic cases without credentials, and shows evidence from an optional live AbuseIPDB lookup.
+IP Triage Desk is a local Flask project for reviewing public IPv4 reputation evidence. Enter one address to see what AbuseIPDB reported. The offline demo lets you explore the same view with synthetic cases and no credentials. The [Phase 2 plan](docs/phase2%20plan.md) covers side-by-side results from additional providers.
 
 ## Run locally on Ubuntu
 
@@ -43,19 +43,17 @@ export ABUSEIPDB_API_KEY
 
 **Analyze** sends the normalized public IPv4 address, a 90-day window and the API key over HTTPS to AbuseIPDB's read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint). The key is sent in a server-side request header. The lookup uses a 3-second connection timeout and a 5-second read timeout. A request that hits a quota limit shows the wait time when the provider supplies it. The app makes one attempt per submission with no automatic retries or redirects.
 
-A response with zero reports means the provider supplied no reports for the window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses each produce **Unknown** with a specific explanation. With usable reports, scores of 0–24, 25–59 and 60–100 produce **Low**, **Medium** and **High** respectively. These are project triage thresholds. The page also shows the original AbuseIPDB confidence score so you can trace the verdict.
+The dashboard shows AbuseIPDB's confidence score, report and reporter counts, last report date and available metadata. A result with zero reports shows **No reports** for the selected window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses have distinct statuses and explanations.
 
 ## Try the offline demo
 
-Choose a case under **Offline demo** and select **Run demo**. Compare **Low score with reports** and **No reports**. Both show zero as the provider score. The first yields **Low**, while the second yields **Unknown** because there are no reports in the window. **Strong warning** yields **High**. **Timeout** yields **Unknown** without a score or report count.
+Choose a case under **Offline demo** and select **Run demo**. Compare **Zero score with reports** and **No reports**. Both show zero as the provider score. The first has two reports in the window, and the second has zero. **Reports from multiple users** shows the provider's score and counts with a last report date. **Timeout** shows the failure without a score or report count.
 
 Demo cases use fixed synthetic evidence and reserved documentation addresses. Running a case sends no provider request. Pasting a documentation address into the address form still skips it.
 
 All four demo cases are visible together. Use Tab to reach the case group, the arrow keys to choose a case, and Tab then Enter to run it. A new submission hides the previous result while it waits for the server. **Clear** returns to a fresh page with empty controls and no result.
 
-The threshold scale marks the provider score when reports support a verdict. A zero score with no reports remains visible in the evidence without a marker on the risk scale.
-
-![IP Triage Desk showing the Strong warning case with synthetic evidence, a High verdict, and a provider score of 92.](docs/images/phase-1-demo.png)
+![IP Triage Desk showing a synthetic AbuseIPDB result with an original provider score of 92, 18 reports and five distinct reporters.](docs/images/phase-1-demo.png)
 
 ## Troubleshoot
 
@@ -65,7 +63,7 @@ The threshold scale marks the provider score when reports support a verdict. A z
 | The server reports that port 5000 is in use | Run `ss -ltnp 'sport = :5000'` and check whether an earlier IP Triage Desk process is still running. Stop it from its terminal or free the port before restarting. |
 | The app reports **Credentials unavailable** or **Credentials rejected** | Export a valid AbuseIPDB key in the terminal that starts Flask, then restart the app. The offline demo works without a key. |
 | The app reports **Quota exhausted** | Wait for the provider’s reset before submitting again. Use the offline demo while you wait. |
-| The result is **Unknown** | Read the lookup status and reason. A lookup failure and a completed check with no reports have separate explanations. |
+| The result shows **No reports** | The provider answered and returned no reports within the selected window. The score and report count remain separate fields. |
 
 ## Run the offline tests
 
@@ -74,6 +72,6 @@ The threshold scale marks the provider score when reports support a verdict. A z
 .venv/bin/python -m pytest
 ```
 
-The suite uses synthetic data and mocked provider responses. It covers normalization, rejected input, threshold boundaries, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
+The suite uses synthetic data and mocked provider responses. It covers normalization, rejected input, reported score and counts, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
 
 The [Phase 1 plan](docs/phase1%20plan.md) records the checked release scenarios.

@@ -78,50 +78,43 @@
             {% if result %}
               <div class="result-hero">
                 <p class="address"><code>{{ result.address }}</code></p>
-                <div class="verdict">
-                  <p class="verdict-label">Risk <span class="risk risk-{{ verdict.risk.name|lower }}"><strong>{{ verdict.risk }}</strong></span></p>
-                  <p>{{ verdict.reason }}</p>
-                </div>
-              </div>
-              <div class="facts" role="group" aria-label="Lookup details">
-                <p><span>Lookup status</span> <strong>{{ result.status }}</strong></p>
-                <p><span>Evidence quality</span> <strong>{{ "Usable reports" if verdict.risk != "Unknown" else "Insufficient" }}</strong></p>
-                <p><span>Source</span> <strong>{{ "AbuseIPDB-style fixture" if demo_case else "AbuseIPDB" }}</strong></p>
-                <p><span>Reporting window</span> <strong>{{ result.window_days }} days</strong></p>
                 <p class="checked-at">Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
               </div>
-              {% if verdict.evidence %}
-                <section class="evidence-section" aria-labelledby="evidence-title">
-                  <h3 id="evidence-title" class="section-label">Provider evidence</h3>
-                  <dl class="score-value">
-                    <dt>AbuseIPDB confidence score</dt>
-                    <dd>{{ verdict.evidence.score }} / 100</dd>
-                  </dl>
-                  {% if verdict.risk != "Unknown" %}
-                    {% with score=verdict.evidence.score %}
-                      {% include "score_scale.html" %}
-                    {% endwith %}
-                  {% endif %}
+              <section class="evidence-section" aria-labelledby="evidence-title">
+                <div class="provider-heading">
+                  <h3 id="evidence-title">{{ "AbuseIPDB fixture" if demo_case else "AbuseIPDB" }}</h3>
+                  <p class="lookup-status status-{{ result.status.name|lower }}"><strong>{{ result.status }}</strong></p>
+                </div>
+                {% if result.status.name != "USABLE" %}
+                  <p class="provider-detail">{{ result.detail }}</p>
+                {% endif %}
+                {% if result.evidence %}
+                  <p class="help">Reporting window <strong>{{ result.window_days }} days</strong></p>
+                  {% set evidence = result.evidence %}
                   <dl class="evidence">
                     <div>
+                      <dt>AbuseIPDB confidence score</dt>
+                      <dd>{{ evidence.score }} / 100</dd>
+                    </div>
+                    <div>
                       <dt>Reports</dt>
-                      <dd>{{ verdict.evidence.total_reports }}</dd>
+                      <dd>{{ evidence.total_reports }}</dd>
                     </div>
                     <div>
                       <dt>Distinct reporters</dt>
-                      <dd>{{ verdict.evidence.distinct_reporters }}</dd>
+                      <dd>{{ evidence.distinct_reporters }}</dd>
                     </div>
-                    {% if verdict.evidence.last_reported_at %}
+                    {% if evidence.last_reported_at %}
                       <div class="report-time">
                         <dt>Last report</dt>
-                        <dd>{{ verdict.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+                        <dd>{{ evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
                       </div>
                     {% endif %}
                     {% for label, value in [
-                      ("Country code", verdict.evidence.country_code),
-                      ("ISP", verdict.evidence.isp),
-                      ("Usage type", verdict.evidence.usage_type),
-                      ("Domain", verdict.evidence.domain)
+                      ("Country code", evidence.country_code),
+                      ("ISP", evidence.isp),
+                      ("Usage type", evidence.usage_type),
+                      ("Domain", evidence.domain)
                     ] %}
                       {% if value %}
                         <div>
@@ -131,17 +124,12 @@
                       {% endif %}
                     {% endfor %}
                   </dl>
-                </section>
-              {% endif %}
+                {% endif %}
+              </section>
             {% else %}
               <div class="result-hero empty-state">
                 <p class="empty-title">Ready for a lookup</p>
-                <p>Analyze an address or choose an offline case to inspect its evidence.</p>
-              </div>
-              <div class="evidence-section">
-                <h3 class="section-label">Triage thresholds</h3>
-                <p class="help">With usable reports, the provider score sets the risk band. A gap in evidence yields Unknown.</p>
-                {% include "score_scale.html" %}
+                <p>Analyze an address to see its AbuseIPDB report, or choose an offline case to explore sample data.</p>
               </div>
             {% endif %}
           </section>

@@ -84,8 +84,8 @@ def parse_evidence(payload: object, address: IPv4Address) -> Evidence:
         raise ValueError("AbuseIPDB did not supply an integer confidence score from 0 to 100.")
     if type(reports) is not int or type(reporters) is not int:
         raise ValueError("AbuseIPDB did not supply integer report and reporter counts.")
-    if not 0 <= reporters <= reports or (reports > 0 and reporters == 0) or (reports == 0 and score > 0):
-        raise ValueError("AbuseIPDB returned inconsistent confidence, report or reporter counts.")
+    if not 0 <= reporters <= reports or (reports > 0 and reporters == 0):
+        raise ValueError("AbuseIPDB returned inconsistent report and reporter counts.")
 
     reported_at = parse_report_date(data.get("lastReportedAt"))
     if reports > 0 and reported_at is None:
