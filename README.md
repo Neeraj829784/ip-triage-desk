@@ -47,11 +47,23 @@ A response with zero reports means the provider supplied no reports for the wind
 
 ## Try the offline demo
 
-Choose a case under **Offline demo** and select **Run demo**. Compare **Low score with reports** and **No reports**. Both show zero as the provider score, and only the first has reports. **Strong warning** shows an example with a high provider score. **Timeout** shows a failed lookup without a score or report count.
+Choose a case under **Offline demo** and select **Run demo**. Compare **Low score with reports** and **No reports**. Both show zero as the provider score. The first yields **Low**, while the second yields **Unknown** because there are no reports in the window. **Strong warning** yields **High**. **Timeout** yields **Unknown** without a score or report count.
 
 Demo cases use fixed synthetic evidence and reserved documentation addresses. Running a case sends no provider request. Pasting a documentation address into the address form still skips it.
 
 Both forms work with a keyboard. A new submission hides the previous result while it waits for the server. **Clear** returns to a fresh page with empty controls and no result.
+
+![IP Triage Desk showing the Strong warning case with synthetic evidence, a High verdict, and a provider score of 92.](docs/images/phase-1-demo.png)
+
+## Troubleshoot
+
+| What you see | What to check |
+| --- | --- |
+| The browser cannot open the page | Start the app with `.venv/bin/python app.py`. Open `http://127.0.0.1:5000/` on the same machine. |
+| The server reports that port 5000 is in use | Run `ss -ltnp 'sport = :5000'` and check whether an earlier IP Triage Desk process is still running. Stop it from its terminal or free the port before restarting. |
+| The app reports **Credentials unavailable** or **Credentials rejected** | Export a valid AbuseIPDB key in the terminal that starts Flask, then restart the app. The offline demo works without a key. |
+| The app reports **Quota exhausted** | Wait for the provider’s reset before submitting again. Use the offline demo while you wait. |
+| The result is **Unknown** | Read the lookup status and reason. A lookup failure and a completed check with no reports have separate explanations. |
 
 ## Run the offline tests
 
@@ -60,4 +72,6 @@ Both forms work with a keyboard. A new submission hides the previous result whil
 .venv/bin/python -m pytest
 ```
 
-See the [Phase 1 plan](docs/phase1%20plan.md) for the remaining single-IP lookup work.
+The suite uses synthetic data and mocked provider responses. It covers normalization, rejected input, threshold boundaries, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
+
+The [Phase 1 plan](docs/phase1%20plan.md) records the checked release scenarios.

@@ -107,9 +107,21 @@ def test_empty_record_preserves_zero_reports_and_absent_metadata(provider):
         response = client.post("/lookup", data={"ip": "8.8.8.8"})
 
     assert "<strong>No reports</strong>" in response.text
+    assert "<strong>Unknown</strong>" in response.text
     assert "0 / 100" in response.text
     assert "Evidence available" not in response.text
     assert "<dt>ISP</dt>" not in response.text
+
+
+@pytest.mark.parametrize(("score", "risk"), [(24, "Low"), (25, "Medium"), (59, "Medium"), (60, "High")])
+def test_release_thresholds_in_rendered_lookup(provider, score, risk):
+    mock_response(provider, data=evidence(abuseConfidenceScore=score))
+    with app.test_client() as client:
+        response = client.post("/lookup", data={"ip": "8.8.8.8"})
+
+    assert response.status_code == 200
+    assert f'<span class="risk risk-{risk.lower()}"><strong>{risk}</strong></span>' in response.text
+    assert f"<dd>{score} / 100</dd>" in response.text
 
 
 @pytest.mark.parametrize(
@@ -129,6 +141,7 @@ def test_http_failure_details_are_distinct_and_do_not_echo_body(provider, caplog
         response = client.post("/lookup", data={"ip": "8.8.8.8"})
 
     assert message in response.text
+    assert "<strong>Unknown</strong>" in response.text
     assert "AbuseIPDB confidence score" not in response.text
     assert MOCK_KEY not in response.text
     assert MOCK_KEY not in caplog.text
@@ -152,6 +165,7 @@ def test_failed_lookup_after_success_shows_no_stale_evidence(provider, caplog, f
 
     assert "<strong>Evidence available</strong>" in success.text
     assert f"<strong>{status}</strong>" in failure_response.text
+    assert "<strong>Unknown</strong>" in failure_response.text
     assert "AbuseIPDB confidence score" not in failure_response.text
     assert "8.8.8.8" not in failure_response.text
     assert MOCK_KEY not in failure_response.text
