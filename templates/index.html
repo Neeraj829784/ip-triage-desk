@@ -39,17 +39,15 @@
       <h1>IP Triage Desk</h1>
       <form action="{{ url_for('lookup') }}" method="post">
         <label for="ip">Public IPv4 address</label>
-        <p id="ip-help">Enter one address. Dots and [.] separators are accepted.</p>
+        <p id="ip-help">Enter one address. Dots and [.] separators are accepted.
+          A live check sends the normalized public IPv4 address to AbuseIPDB.</p>
         <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
                aria-describedby="ip-help{% if error %} ip-error{% endif %}"
                {% if error %}aria-invalid="true"{% endif %}>
-        <button type="submit">Validate address</button>
+        <button type="submit">Check with AbuseIPDB</button>
       </form>
       {% if error %}
         <p id="ip-error" role="alert"><strong>Skipped.</strong> {{ error }}</p>
-      {% elif address %}
-        <p><strong>Accepted.</strong> Normalized address <code>{{ address }}</code>.</p>
-        <p>Live reputation lookups will be added in a later task.</p>
       {% endif %}
 
       <section aria-labelledby="demo-title">
@@ -76,6 +74,8 @@
           <h2 id="result-title">Lookup result</h2>
           {% if demo_case %}
             <p><strong>Offline demo · Synthetic evidence</strong></p>
+          {% else %}
+            <p>Source AbuseIPDB</p>
           {% endif %}
           <p>Address <code>{{ result.address }}</code></p>
           <p><strong>{{ result.status }}</strong> · {{ result.detail }}</p>
@@ -92,6 +92,17 @@
                 <dt>Last report</dt>
                 <dd>{{ result.evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
               {% endif %}
+              {% for label, value in [
+                ("Country code", result.evidence.country_code),
+                ("ISP", result.evidence.isp),
+                ("Usage type", result.evidence.usage_type),
+                ("Domain", result.evidence.domain)
+              ] %}
+                {% if value %}
+                  <dt>{{ label }}</dt>
+                  <dd>{{ value }}</dd>
+                {% endif %}
+              {% endfor %}
             </dl>
           {% endif %}
         </section>

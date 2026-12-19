@@ -1,5 +1,8 @@
+from os import getenv
+
 from flask import Flask, render_template, request
 
+from abuseipdb import check_address
 from demo import DEMO_CASES, demo_lookup
 from validation import InvalidAddress, validate_address
 
@@ -27,7 +30,8 @@ def lookup():
     except InvalidAddress as error:
         return render_template("index.html", error=str(error)), 400
 
-    return render_template("index.html", address=address)
+    result = check_address(address, getenv("ABUSEIPDB_API_KEY", ""))
+    return render_template("index.html", result=result), {"Cache-Control": "no-store"}
 
 
 @app.post("/demo")

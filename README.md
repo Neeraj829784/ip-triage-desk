@@ -1,6 +1,6 @@
 # IP Triage Desk
 
-IP Triage Desk is a local Flask project for prioritizing public IPv4 addresses for investigation. The current build validates one address and runs synthetic lookup cases without credentials. Live reputation lookups will come later.
+IP Triage Desk is a local Flask project for prioritizing public IPv4 addresses for investigation. The current build validates one address, runs synthetic cases without credentials, and shows evidence from an optional live AbuseIPDB lookup.
 
 ## Run locally on Ubuntu
 
@@ -14,7 +14,7 @@ python3.12 -m venv .venv
 
 Open [IP Triage Desk](http://127.0.0.1:5000/) in a browser. The startup output should show `Debug mode: off` and `Running on http://127.0.0.1:5000`. The Flask development server listens only on this machine's IPv4 loopback address. Press Ctrl+C to stop it.
 
-The setup pins Flask in [requirements.txt](requirements.txt). Installing packages requires access to a package index. After installation, this page works offline. The blank [.env.example](.env.example) reserves a name for a future provider key. You can run this version without creating an `.env` file.
+Installing the pinned packages in [requirements.txt](requirements.txt) requires access to a package index. After installation the app and demo work offline without credentials.
 
 ## Verify startup
 
@@ -26,9 +26,24 @@ curl --fail --include http://127.0.0.1:5000/
 
 To confirm the listening address, run `ss -ltnp 'sport = :5000'` and look for `127.0.0.1:5000` in the local address column.
 
-## Validate one address
+## Check one address
 
-Submit `8[.]8[.]8[.]8` to see the normalized address `8.8.8.8`. Try `10[.]0[.]0[.]5` to see why a private address is skipped. Validation checks the address format and known ranges without attempting to contact the address or a provider.
+The form accepts ordinary dots and defanged `[.]` separators. Try `10[.]0[.]0[.]5` to see why a private address is skipped. Inputs are validated locally. Live checks contact AbuseIPDB only and never contact the IP being checked.
+
+### Optional live setup
+
+Create an AbuseIPDB API key and enter it in the terminal when prompted. This keeps the value out of the command history. The server reads only the exported variable shown in [.env.example](.env.example).
+
+```bash
+read -r -s -p 'AbuseIPDB API key: ' ABUSEIPDB_API_KEY
+printf '\n'
+export ABUSEIPDB_API_KEY
+.venv/bin/python app.py
+```
+
+**Check with AbuseIPDB** sends the normalized public IPv4 address, a 90-day window and the API key over HTTPS to AbuseIPDB's read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint). The key is sent in a server-side request header. The lookup uses a 3-second connection timeout and a 5-second read timeout. A request that hits a quota limit shows the wait time when the provider supplies it. The app makes one attempt per submission with no automatic retries or redirects.
+
+A response with zero reports means the provider supplied no reports for the window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses get separate explanations. These are provider outcomes. The project risk verdict will be added in a later task.
 
 ## Try the offline demo
 

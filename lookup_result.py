@@ -10,6 +10,11 @@ class LookupStatus(StrEnum):
     USABLE = "Evidence available"
     NO_RECORD = "No reports"
     TIMEOUT = "Timeout"
+    MISSING_CREDENTIALS = "Credentials unavailable"
+    INVALID_CREDENTIALS = "Credentials rejected"
+    QUOTA_EXHAUSTED = "Quota exhausted"
+    MALFORMED = "Invalid response"
+    UNAVAILABLE = "Provider unavailable"
 
 
 @dataclass(frozen=True)
@@ -18,6 +23,10 @@ class Evidence:
     total_reports: int
     distinct_reporters: int
     last_reported_at: datetime | None
+    country_code: str | None = None
+    isp: str | None = None
+    usage_type: str | None = None
+    domain: str | None = None
 
 
 @dataclass(frozen=True)
