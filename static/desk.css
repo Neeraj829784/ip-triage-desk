@@ -196,7 +196,7 @@ summary { list-style: none; justify-content: space-between; min-height: 1.65rem;
 summary::-webkit-details-marker { display: none; }
 summary:hover { color: var(--accent); }
 summary .icon { width: 1rem; }
-details[open] .icon { transform: rotate(180deg); }
+details[open] > summary > .icon { transform: rotate(180deg); }
 details p { margin-top: .65rem; }
 
 .has-results .lookup { padding-top: 1.8rem; }
