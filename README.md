@@ -105,4 +105,6 @@ Reviewed on 2026-12-20, [AbuseIPDB terms, section 9](https://www.abuseipdb.com/l
 
 The suite uses synthetic data, isolated in-memory databases, a controllable clock and mocked provider responses. Run `.venv/bin/python -m pytest -q tests/test_batch.py tests/test_cache.py tests/test_scheduler.py` for the batch, expiry and concurrency scenarios. It covers normalization, rejected input, reported score and counts, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
 
+The [Phase 2 verification record](docs/phase2-verification.md) includes the cache schema, measured cold and warm call counts, and a walkthrough with a synthetic screenshot.
+
 The [Phase 1 plan](docs/phase1%20plan.md) and [Phase 2 plan](docs/phase2%20plan.md) record the checked scenarios.
