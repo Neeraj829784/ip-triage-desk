@@ -12,21 +12,84 @@
   {% endif %}
 </div>
 {% include "coverage.html" %}
-{% for address, results in reports.items() %}
-  {% set number = loop.index %}
-  <section aria-labelledby="report-{{ number }}">
-    <div class="section-heading">
-      <h2 class="result-title" id="report-{{ number }}" tabindex="-1">
-        <span class="sr-only">Lookup result for </span><code>{{ address }}</code>
-      </h2>
-      <button class="copy" hidden aria-label="Copy {{ address }}" title="Copy IP address">{{ icon('copy') }}</button>
-      <span class="copy-status" role="status"></span>
-      <p class="checked">{{ icon('clock') }} Started <time datetime="{{ started.isoformat() }}">{{ started.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
-    </div>
-    <div class="sources">
-      {% for result in results %}
-        {% include "provider_result.html" %}
-      {% endfor %}
-    </div>
-  </section>
-{% endfor %}
+<section aria-labelledby="address-results-title">
+  <h3 id="address-results-title">Address results</h3>
+  <div id="result-controls" hidden>
+    <label>Search IPv4 <input type="search" id="result-search" placeholder="Filter by address"></label>
+    {% for source in coverage %}
+      <label>{{ source }} status
+        <select data-filter="{{ source.name }}">
+          <option value="">All statuses</option>
+          {% for status in statuses %}
+            <option value="{{ status.name }}">{{ outcome(source, status) }}</option>
+          {% endfor %}
+          <option value="INTERRUPTED">Interrupted</option>
+        </select>
+      </label>
+    {% endfor %}
+    <label>Sort by
+      <select id="result-sort">
+        <option value="">Input order</option>
+        <option value="confidence">AbuseIPDB confidence ↓</option>
+        <option value="reports">AbuseIPDB reports ↓</option>
+        <option value="malicious">VirusTotal malicious ↓</option>
+      </select>
+    </label>
+  </div>
+  <p id="address-count" role="status">{{ reports|length }} of {{ reports|length }} addresses shown</p>
+  <table id="address-table" aria-labelledby="address-results-title">
+    <thead><tr><th scope="col">IPv4 address</th><th scope="col">AbuseIPDB</th><th scope="col">VirusTotal</th></tr></thead>
+    {% for address, results in reports.items() %}
+      {% set number = loop.index %}
+      <tbody data-address="{{ address }}" data-order="{{ number }}">
+        <tr>
+          <th scope="row"><code>{{ address }}</code></th>
+          {% for result in results %}
+            <td id="summary-{{ number }}-{{ result.provider.name|lower }}" data-source="{{ result.provider.name }}"
+                data-status="{{ result.status.name }}"
+                {% if result.evidence %}
+                  {% if result.provider.name == "ABUSEIPDB" %}
+                    data-confidence="{{ result.evidence.score }}" data-reports="{{ result.evidence.total_reports }}"
+                  {% else %}
+                    data-malicious="{{ result.evidence.malicious }}"
+                  {% endif %}
+                {% endif %}>
+              <span>{{ outcome(result.provider, result.status) }}</span>
+              {% if result.evidence %}
+                {% if result.provider.name == "ABUSEIPDB" %}
+                  <small>{{ result.evidence.score }}/100 confidence · {{ result.evidence.total_reports }} reports</small>
+                {% else %}
+                  <small>{{ result.evidence.malicious }} malicious</small>
+                {% endif %}
+              {% endif %}
+              {% if result.cached %}
+                {% set minutes = ((started - result.retrieved_at).total_seconds() / 60)|int %}
+                <small>Cached · {{ '%d min old'|format(minutes) if minutes > 0 else '<1 min old' }}</small>
+              {% endif %}
+            </td>
+          {% endfor %}
+        </tr>
+        <tr class="detail-row">
+          <td colspan="3">
+            <details class="address-details">
+              <summary>Findings for {{ address }} {{ icon('down') }}</summary>
+              <div class="section-heading">
+                <h2 class="result-title" id="report-{{ number }}" tabindex="-1">
+                  <span class="sr-only">Lookup result for </span><code>{{ address }}</code>
+                </h2>
+                <button class="copy" hidden aria-label="Copy {{ address }}" title="Copy IP address">{{ icon('copy') }}</button>
+                <span class="copy-status" role="status"></span>
+                <p class="checked">{{ icon('clock') }} Started <time datetime="{{ started.isoformat() }}">{{ started.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+              </div>
+              <div class="sources">
+                {% for result in results %}
+                  {% include "provider_result.html" %}
+                {% endfor %}
+              </div>
+            </details>
+          </td>
+        </tr>
+      </tbody>
+    {% endfor %}
+  </table>
+</section>

@@ -30,6 +30,13 @@ def test_repeat_refreshes_only_expired_provider_and_keeps_dates(monkeypatch):
     now = 110
     cache = app.extensions["scheduler"].cache
     cache.clock = lambda: now
+
+    class BatchTime(datetime):
+        @classmethod
+        def now(cls, tz):
+            return cls.fromtimestamp(now, tz)
+
+    monkeypatch.setattr("scheduler.datetime", BatchTime)
     monkeypatch.setenv("ABUSEIPDB_API_KEY", "private-abuse")
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "private-vt")
     with patch.object(abuseipdb, "check_address", side_effect=[finding(ABUSE, 100), finding(ABUSE, 3700)]) as abuse, \
@@ -40,6 +47,7 @@ def test_repeat_refreshes_only_expired_provider_and_keeps_dates(monkeypatch):
         now = 3699
         warm = lookup_page(client, data={"ip": str(IP)})
         assert warm.text.count("Cached</strong>") == 2 and abuse.call_count == vt.call_count == 1
+        assert "Cached · 59 min old" in warm.text
         assert "1970-01-01 00:01:40 UTC" in warm.text
         assert "1970-01-01 00:01:50 UTC" in warm.text
         assert "1970-01-01 00:00 UTC" in warm.text

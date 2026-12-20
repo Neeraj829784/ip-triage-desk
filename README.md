@@ -67,6 +67,12 @@ The browser checks for changes about once a second. **Refresh progress** works w
 - [AbuseIPDB CHECK](https://docs.abuseipdb.com/api/v2) has a standard allowance of 1,000 checks per day. The app observes remaining and reset headers when supplied.
 - Local limits use rolling windows shared by all batches in one server process. Restarting resets local counters. Provider account quotas still apply across clients. The app waits for local quota delays up to 60 seconds. It honors provider cooldowns and retries an HTTP 429 once if the requested wait is at most 30 seconds. A missing or invalid retry interval on a 429 triggers a 60-second pause without retrying that request. Timeouts and other failures receive no automatic retry. No new attempt starts after eight minutes in the queue. Already started requests can still finish.
 
+## Compare addresses
+
+The results table shows the normalized addresses, provider outcomes and the approximate age of each cached finding when the batch started. Search by a complete or partial IPv4 address and filter each provider independently. Use **Sort by** to order by AbuseIPDB confidence, AbuseIPDB reports or VirusTotal malicious counts. Sorts put the largest measurements first, then missing values, and use the original input order for ties. The coverage summary always describes the entire batch.
+
+Expand **Findings for** an address to read its provider details. Automatic updates preserve the search, filters, sort and open findings. With JavaScript disabled, the table stays in input order and the **Refresh progress** link updates the results.
+
 ## Local cache
 
 SQLite keeps usable findings in memory for one hour by default. Set `CACHE_TTL_SECONDS` in `.env` to a whole number from 0 through 86400 and restart. Zero disables reuse. The key combines the normalized address, source and request parameters, including the AbuseIPDB reporting window. A **Cached** label preserves the original UTC retrieval time. No reports, no record, no opinions and errors always require a fresh check. Expired rows are removed on the next cache read. Stopping the server clears the database.

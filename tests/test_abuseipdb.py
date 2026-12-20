@@ -167,7 +167,7 @@ def test_empty_record_preserves_provider_score_and_zero_reports(provider, score)
     assert "<strong>No reports</strong>" in response.text
     assert "No reports in the reporting window." in response.text
     assert f"<dd>{score} / 100</dd>" in response.text
-    assert "Evidence available" not in response.text
+    assert 'data-status="USABLE"' not in response.text
     assert "<dt>ISP</dt>" not in response.text
 
 

@@ -318,3 +318,34 @@ time, dd { font-variant-numeric: tabular-nums; }
 #batch-coverage .panel { padding-block: .9rem; }
 #batch-coverage h4 { margin: 0; }
 #batch-coverage ul { margin: .45rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .875rem; }
+
+#address-results-title { margin-block: 1.6rem .8rem; }
+#result-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+  gap: .85rem;
+}
+#result-controls label { display: grid; justify-content: stretch; padding: 0; font-size: .875rem; min-width: 0; }
+#result-controls input, #result-controls select {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #42586b;
+  border-radius: .5rem;
+  padding: .5rem;
+  min-height: 2.65rem;
+  width: 100%;
+}
+#address-count { margin-block: .8rem; font-size: .875rem; }
+#address-table { width: 100%; border-collapse: collapse; table-layout: fixed; overflow-wrap: anywhere; font-size: .875rem; }
+#address-table :is(th, td) { padding: .75rem .6rem; vertical-align: top; text-align: left; }
+#address-table thead { background: var(--panel); }
+#address-table tbody { border-top: 1px solid var(--line); }
+#address-table small { display: block; margin-top: .2rem; color: var(--muted); }
+#address-table .detail-row td { padding-top: 0; }
+.address-details { margin: 0; padding-top: 0; border: 0; }
+.address-details .sources { margin-bottom: .8rem; }
+@media (max-width: 36rem) {
+  #address-table :is(th, td) { padding-inline: .28rem; }
+  #address-table { font-size: .8rem; }
+}

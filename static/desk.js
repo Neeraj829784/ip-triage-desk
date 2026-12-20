@@ -75,6 +75,44 @@ for (const copyButton of document.querySelectorAll(".copy")) {
   });
 }
 
+const resultControls = document.querySelector("#result-controls");
+const table = document.querySelector("#address-table");
+
+function updateTable() {
+  const search = document.querySelector("#result-search").value.trim().replaceAll("[.]", ".");
+  const sort = document.querySelector("#result-sort").value;
+  const filters = resultControls.querySelectorAll("[data-filter]");
+  const rows = [...table.tBodies];
+  const visible = rows.filter((row) => {
+    row.hidden = !row.dataset.address.includes(search) || [...filters].some((filter) =>
+      filter.value && row.querySelector(`[data-source="${filter.dataset.filter}"]`).dataset.status !== filter.value);
+    return !row.hidden;
+  });
+  const value = (row) => sort ? row.querySelector(`[data-${sort}]`)?.dataset[sort] : undefined;
+  rows.sort((left, right) => {
+    const a = value(left);
+    const b = value(right);
+    if (a !== undefined && b !== undefined && a !== b) return BigInt(a) > BigInt(b) ? -1 : 1;
+    if ((a === undefined) !== (b === undefined)) return a === undefined ? 1 : -1;
+    return Number(left.dataset.order) - Number(right.dataset.order);
+  });
+  const focused = document.activeElement;
+  rows.forEach((row, index) => {
+    if (row !== table.tBodies[index]) table.insertBefore(row, table.tBodies[index]);
+  });
+  if (focused !== document.activeElement && table.contains(focused) && !focused.closest("[hidden]")) {
+    focused.focus({ preventScroll: true });
+  }
+  const count = document.querySelector("#address-count");
+  const message = `${visible.length} of ${rows.length} addresses shown`;
+  if (count.textContent !== message) count.textContent = message;
+}
+
+if (resultControls) {
+  resultControls.hidden = false;
+  resultControls.addEventListener("input", updateTable);
+}
+
 const batch = document.querySelector("#batch-state");
 if (batch && batch.dataset.finished === "no") {
   const status = batch.querySelector('[role="status"]');
@@ -97,6 +135,11 @@ if (batch && batch.dataset.finished === "no") {
         for (const item of document.querySelectorAll('[data-outcome="PENDING"], [data-outcome="WAITING"]')) {
           item.textContent = item.textContent.replace(/· .+/, "· Interrupted");
         }
+        for (const cell of table.querySelectorAll('[data-status="PENDING"], [data-status="WAITING"]')) {
+          cell.dataset.status = "INTERRUPTED";
+          cell.querySelector("span").textContent = "Interrupted";
+        }
+        updateTable();
         for (const panel of document.querySelectorAll("[data-pending]")) {
           panel.querySelector(".lookup-status strong").textContent = "Interrupted";
           panel.querySelector(".provider-detail").textContent = "No final response received.";
@@ -111,6 +154,11 @@ if (batch && batch.dataset.finished === "no") {
         const replacement = page.getElementById(panel.id);
         if (replacement && !replacement.isEqualNode(panel)) panel.replaceWith(replacement);
       }
+      for (const cell of table.querySelectorAll('[data-status="PENDING"], [data-status="WAITING"]')) {
+        const replacement = page.getElementById(cell.id);
+        if (!cell.isEqualNode(replacement)) cell.replaceWith(replacement);
+      }
+      updateTable();
       const coverage = document.querySelector("#batch-coverage");
       const nextCoverage = page.querySelector("#batch-coverage");
       if (!coverage.isEqualNode(nextCoverage)) coverage.replaceWith(nextCoverage);

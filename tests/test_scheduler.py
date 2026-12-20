@@ -183,7 +183,7 @@ def test_short_retry_can_recover_without_repeating_other_provider(client, clock)
     assert waits == [3]
     assert vt.call_count == 2 and abuse.call_count == 1
     assert "No record" in page.text and "41 / 100" in page.text
-    assert "Quota exhausted" not in page.text
+    assert 'data-status="QUOTA_EXHAUSTED"' not in page.text
 
 
 def test_minute_wait_does_not_hold_other_worker_or_delay_cache_hits(client, monkeypatch):
