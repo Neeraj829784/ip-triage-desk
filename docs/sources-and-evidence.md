@@ -12,6 +12,23 @@ VirusTotal says queried addresses may be scanned and added to its community data
 
 Outbound requests use fixed HTTPS provider endpoints, three-second connection timeouts and five-second read timeouts. Redirects are disabled. Both API keys stay on the server.
 
+## Lookup flow
+
+The [Flask app](../app.py) validates the addresses and passes the batch to the [scheduler](../scheduler.py). The reputation APIs receive the selected addresses. Spamhaus receives a request for the shared list, and the app uses that list to match addresses locally. The dashboard and CSV read the same batch revision.
+
+```mermaid
+flowchart TD
+    input["Browser"] --> validation["Validate public IPv4"]
+    validation --> queue["Batch scheduler"]
+    queue --> reputation["AbuseIPDB and VirusTotal"]
+    queue --> drop["Local DROP matching"]
+    feed["Public DROP list"] --> drop
+    reputation --> batch["Batch revision"]
+    drop --> batch
+    batch --> dashboard["Dashboard"]
+    batch --> export["CSV"]
+```
+
 ## Reading the assessment
 
 | Label | Meaning |
