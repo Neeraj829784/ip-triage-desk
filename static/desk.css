@@ -305,8 +305,8 @@ time, dd { font-variant-numeric: tabular-nums; }
   font-size: .875rem;
 }
 .batch-progress progress { flex: 1; min-width: 6rem; height: .6rem; accent-color: var(--accent); }
-.batch-progress a { color: var(--accent); text-underline-offset: .22rem; }
-.batch-progress[data-finished="yes"] a { display: none; }
+.batch-progress a, .error a { color: var(--accent); text-underline-offset: .22rem; }
+.batch-progress[data-finished="yes"] .refresh-batch { display: none; }
 .batch-progress[data-paused] span { color: #ffcc83; }
 .status-pending { background: #92b8e813; color: #bfcee1; }
 @media (max-width: 36rem) {

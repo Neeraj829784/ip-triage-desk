@@ -131,7 +131,7 @@ if (batch && batch.dataset.finished === "no") {
       if (response.status === 410) {
         batch.dataset.paused = "";
         status.textContent = "Batch interrupted or expired. Submit again to restart. Earlier results are shown below.";
-        batch.querySelector("a").hidden = true;
+        for (const link of batch.querySelectorAll("a")) link.hidden = true;
         for (const item of document.querySelectorAll('[data-outcome="PENDING"], [data-outcome="WAITING"]')) {
           item.textContent = item.textContent.replace(/· .+/, "· Interrupted");
         }
@@ -164,6 +164,7 @@ if (batch && batch.dataset.finished === "no") {
       if (!coverage.isEqualNode(nextCoverage)) coverage.replaceWith(nextCoverage);
       batch.querySelector("progress").value = next.querySelector("progress").value;
       batch.dataset.progressUrl = next.dataset.progressUrl;
+      batch.querySelector("#download-csv").href = next.querySelector("#download-csv").href;
       lastProgress = next.querySelector('[role="status"]').textContent;
       if (status.textContent !== lastProgress) status.textContent = lastProgress;
       batch.dataset.finished = next.dataset.finished;

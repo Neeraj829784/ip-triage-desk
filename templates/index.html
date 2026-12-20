@@ -73,6 +73,11 @@
 
       <p id="lookup-progress" role="status"></p>
       <div data-prior-output>
+        {% if export_batch %}
+          <p class="error" role="alert">The batch changed before download.
+            <a href="{{ url_for('batch_report', batch_id=export_batch) }}">Open the latest results</a> to download the updated CSV.
+          </p>
+        {% endif %}
         {% if interrupted %}
           <p class="error" role="alert">Batch interrupted or expired. The server may have restarted. Submit again to start a new lookup.</p>
         {% endif %}

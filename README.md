@@ -73,6 +73,12 @@ The results table shows the normalized addresses, provider outcomes and the appr
 
 Expand **Findings for** an address to read its provider details. Automatic updates preserve the search, filters, sort and open findings. With JavaScript disabled, the table stays in input order and the **Refresh progress** link updates the results.
 
+## Download batch CSV
+
+Choose **Download batch CSV** to save the full displayed batch revision in input order. The file includes one row per normalized address and provider, with status, reason, UTC timestamps, cache flag and available evidence. Filters control the on-screen table. Skipped inputs stay on the page. Blank evidence cells indicate missing values and a recorded zero is exported as `0`.
+
+Download during or after a batch. If results advance before the download starts, follow **Open the latest results** and download again. To keep the original text and types in a spreadsheet, import the file as UTF-8 and set text columns to Text. Formula-like strings receive a visible `[text] ` prefix in the CSV. Keep exports private and review your provider terms before sharing. [OWASP CSV injection guidance](https://owasp.org/www-community/attacks/CSV_Injection)
+
 ## Local cache
 
 SQLite keeps usable findings in memory for one hour by default. Set `CACHE_TTL_SECONDS` in `.env` to a whole number from 0 through 86400 and restart. Zero disables reuse. The key combines the normalized address, source and request parameters, including the AbuseIPDB reporting window. A **Cached** label preserves the original UTC retrieval time. No reports, no record, no opinions and errors always require a fresh check. Expired rows are removed on the next cache read. Stopping the server clears the database.

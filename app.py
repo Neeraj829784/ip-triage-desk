@@ -2,9 +2,10 @@ from os import getenv
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, redirect, render_template, request, url_for
 from waitress import serve
 
+from batch_csv import export_csv
 from evidence_cache import EvidenceCache
 from lookup_result import LookupStatus, Provider
 from provider_coverage import coverage_counts
@@ -99,6 +100,23 @@ def batch_report(batch_id):
     if polling:
         return render_template("reports.html", **snapshot)
     return render_desk(**snapshot)
+
+
+@app.get("/batches/<uuid:batch_id>/export.csv")
+def batch_export(batch_id):
+    snapshot = app.extensions["scheduler"].snapshot(batch_id)
+    if snapshot is None:
+        return render_desk(interrupted=True), 410
+    if request.args.get("revision", type=int) != snapshot["revision"]:
+        return render_desk(export_batch=batch_id), 409
+    return Response(
+        export_csv(snapshot),
+        content_type="text/csv; charset=utf-8",
+        headers={
+            "Content-Disposition": 'attachment; filename="ip-triage-batch.csv"',
+            "Cache-Control": "no-store",
+        },
+    )
 
 
 def main():

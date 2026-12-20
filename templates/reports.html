@@ -7,8 +7,9 @@
   {% else %}
     <span>No configured providers</span>
   {% endif %}
+  <a id="download-csv" href="{{ url_for('batch_export', batch_id=batch_id, revision=revision) }}">Download batch CSV</a>
   {% if not finished %}
-    <a href="{{ url_for('batch_report', batch_id=batch_id) }}">Refresh progress</a>
+    <a class="refresh-batch" href="{{ url_for('batch_report', batch_id=batch_id) }}">Refresh progress</a>
   {% endif %}
 </div>
 {% include "coverage.html" %}

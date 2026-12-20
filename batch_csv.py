@@ -1,0 +1,53 @@
+import csv
+from dataclasses import asdict
+from datetime import UTC, datetime
+from io import StringIO
+from unicodedata import category
+
+EVIDENCE_COLUMNS = (
+    "score", "total_reports", "distinct_reporters", "window_days", "last_reported_at",
+    "country_code", "isp", "usage_type", "domain",
+    "malicious", "suspicious", "harmless", "undetected", "scanner_timeouts",
+    "last_analysis_at", "country", "asn", "as_owner",
+)
+COLUMNS = (
+    "batch_id", "revision", "started_at", "address", "provider", "status",
+    "reason", "retrieved_at", "cached", *EVIDENCE_COLUMNS,
+)
+
+
+def spreadsheet_cell(value):
+    if isinstance(value, datetime):
+        return value.astimezone(UTC).isoformat()
+    if isinstance(value, str) and value:
+        # Some importers strip whitespace or invisible characters before reading a formula.
+        start = 0
+        while start < len(value) and (value[start].isspace() or category(value[start]) in ("Cc", "Cf")):
+            start += 1
+        if value.startswith(("\t", "\r", "\n")) or value[start:start + 1] in ("=", "+", "-", "@", "＝", "＋", "－", "＠"):
+            return "[text] " + value
+    return value
+
+
+def export_csv(snapshot):
+    """Serialize one batch revision in input order, with one row per provider check."""
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=COLUMNS, quoting=csv.QUOTE_ALL)
+    writer.writeheader()
+    for address, results in snapshot["reports"].items():
+        for result in results:
+            row = {
+                "batch_id": str(snapshot["batch_id"]),
+                "revision": snapshot["revision"],
+                "started_at": snapshot["started"],
+                "address": str(address),
+                "provider": result.provider,
+                "status": result.status.name,
+                "reason": result.detail,
+                "retrieved_at": result.retrieved_at,
+                "cached": "yes" if result.cached else "no",
+            }
+            if result.evidence is not None:
+                row.update(asdict(result.evidence))
+            writer.writerow({key: spreadsheet_cell(value) for key, value in row.items()})
+    return output.getvalue()
