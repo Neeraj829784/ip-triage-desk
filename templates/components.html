@@ -33,3 +33,7 @@
     {% endfor %}
   </dl>
 {% endmacro %}
+
+{% macro outcome(provider, status) -%}
+  {{ "No reports" if provider.name == "ABUSEIPDB" and status.name == "NO_RECORD" else status }}
+{%- endmacro %}

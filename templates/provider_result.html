@@ -2,7 +2,7 @@
 <section class="panel" id="panel-{{ number }}-{{ result.provider.name|lower }}"
          {% if result.status.name in ("PENDING", "WAITING") %}data-pending{% endif %} aria-labelledby="report-{{ number }} source-{{ result.provider.name|lower }}-{{ number }}">
   {{ source_heading(result.provider, result.status.name|lower,
-                    "No reports" if is_abuseipdb and result.status.name == "NO_RECORD" else result.status, "-" ~ number) }}
+                    outcome(result.provider, result.status), "-" ~ number) }}
   {% if result.status.name != "USABLE" %}
     <p class="provider-detail">{{ result.detail }}</p>
   {% endif %}

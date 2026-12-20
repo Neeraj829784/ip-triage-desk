@@ -1,4 +1,4 @@
-{% from "components.html" import icon, source_heading, fields %}
+{% from "components.html" import icon, source_heading, fields, outcome %}
 <div class="batch-progress" id="batch-state" data-finished="{{ 'yes' if finished else 'no' }}"
      data-progress-url="{{ url_for('batch_report', batch_id=batch_id, progress=1, since=revision) }}">
   {% if total %}
@@ -11,6 +11,7 @@
     <a href="{{ url_for('batch_report', batch_id=batch_id) }}">Refresh progress</a>
   {% endif %}
 </div>
+{% include "coverage.html" %}
 {% for address, results in reports.items() %}
   {% set number = loop.index %}
   <section aria-labelledby="report-{{ number }}">

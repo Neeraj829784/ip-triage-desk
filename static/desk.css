@@ -312,3 +312,9 @@ time, dd { font-variant-numeric: tabular-nums; }
 @media (max-width: 36rem) {
   .batch-progress progress { flex-basis: 100%; }
 }
+
+#batch-coverage { margin-block: 1.6rem; }
+#batch-coverage > p { margin-block: .45rem .85rem; font-size: .875rem; }
+#batch-coverage .panel { padding-block: .9rem; }
+#batch-coverage h4 { margin: 0; }
+#batch-coverage ul { margin: .45rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: .875rem; }

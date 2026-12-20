@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from flask import Flask, abort, redirect, render_template, request, url_for
 from waitress import serve
 
+from provider_coverage import coverage_counts
 from evidence_cache import EvidenceCache
 from lookup_result import Provider
 from scheduler import QueueFull, Scheduler
@@ -90,6 +91,7 @@ def batch_report(batch_id):
     snapshot = app.extensions["scheduler"].snapshot(batch_id)
     if snapshot is None:
         return render_desk(interrupted=True), 410
+    snapshot["coverage"] = coverage_counts(snapshot["reports"])
     if "progress" in request.args:
         if request.args.get("since", type=int) == snapshot["revision"]:
             return "", 204
