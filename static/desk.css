@@ -194,9 +194,20 @@ form .button { width: 100%; margin-top: .85rem; }
 .empty-title { margin-bottom: .35rem; color: var(--text); font-size: clamp(1.2rem, 3vw, 1.9rem); font-weight: 650; }
 .empty-state p + p { max-width: 40ch; }
 
-.evidence-section {
-  padding: 1rem var(--result-inset) 1.2rem;
+.provider-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+  align-items: start;
+  gap: .85rem;
+  padding: 1rem var(--result-inset);
   border-top: 1px solid var(--line);
+}
+
+.evidence-section {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  padding: .85rem;
 }
 
 .provider-heading {
@@ -220,7 +231,7 @@ form .button { width: 100%; margin-top: .85rem; }
 
 .lookup-status strong { color: inherit; }
 .status-usable { color: var(--available); }
-.status-no_record { color: var(--muted); }
+.status-no_record, .status-no_opinions { color: var(--muted); }
 
 .evidence {
   display: grid;

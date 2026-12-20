@@ -26,21 +26,24 @@
         <div>
           <section class="panel lookup-controls" aria-labelledby="lookup-title">
             <h2 id="lookup-title" class="section-label">IP lookup</h2>
-            <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking AbuseIPDB…">
+            <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking IP reputation…">
               <label for="ip">Public IPv4 address</label>
               <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
-                     value="{{ result.address if result else '' }}"
-                     aria-describedby="ip-help{% if error %} ip-error{% endif %}{% if not lookup_enabled %} lookup-setup{% endif %}"
+                     value="{{ address or '' }}"
+                     aria-describedby="ip-help{% if virustotal_enabled %} virustotal-disclosure{% endif %}{% if error %} ip-error{% endif %}{% if not lookup_enabled %} lookup-setup{% endif %}"
                      {% if not lookup_enabled %}disabled{% endif %}
                      {% if error %}aria-invalid="true"{% endif %}>
-              <p id="ip-help" class="help">Dots and [.] are accepted. Analyze sends the normalized address to AbuseIPDB.</p>
+              <p id="ip-help" class="help">Dots and [.] are accepted.{% if lookup_enabled %} Analyze sends the normalized address to <strong>{{ destination }}</strong>.{% endif %}</p>
+              {% if virustotal_enabled %}
+                <p id="virustotal-disclosure" class="setup-note">VirusTotal may scan queried addresses and add them to its community dataset. Use only public addresses approved for sharing.</p>
+              {% endif %}
               {% if error %}
                 <p id="ip-error" class="error" role="alert" data-prior-output><strong>Skipped.</strong> {{ error }}</p>
               {% endif %}
               <button class="button primary" type="submit"{% if not lookup_enabled %} disabled{% endif %}>Analyze</button>
             </form>
             {% if not lookup_enabled %}
-              <p id="lookup-setup" class="setup-note">Set <code>ABUSEIPDB_API_KEY</code> in the project's <code>.env</code> file and restart the app to enable lookups.</p>
+              <p id="lookup-setup" class="setup-note">Set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project's <code>.env</code> file and restart the app.</p>
             {% endif %}
           </section>
         </div>
@@ -49,71 +52,30 @@
           <p id="lookup-progress" class="progress" role="status"></p>
           <section class="panel results" aria-labelledby="result-title" data-prior-output>
             <header class="result-heading">
-              {% if result %}
+              {% if results %}
                 <h2 id="result-title" tabindex="-1" data-result-focus>Lookup result</h2>
               {% else %}
                 <h2 id="result-title">Results</h2>
               {% endif %}
             </header>
 
-            {% if result %}
+            {% if results %}
               <div class="result-hero">
-                <p class="address"><code>{{ result.address }}</code></p>
+                <p class="address"><code>{{ address }}</code></p>
                 <p class="checked-at">Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
               </div>
-              <section class="evidence-section" aria-labelledby="evidence-title">
-                <div class="provider-heading">
-                  <h3 id="evidence-title">AbuseIPDB</h3>
-                  <p class="lookup-status status-{{ result.status.name|lower }}"><strong>{{ result.status }}</strong></p>
-                </div>
-                {% if result.status.name != "USABLE" %}
-                  <p class="provider-detail">{{ result.detail }}</p>
-                {% endif %}
-                {% if result.evidence %}
-                  <p class="help">Reporting window <strong>{{ result.window_days }} days</strong></p>
-                  {% set evidence = result.evidence %}
-                  <dl class="evidence">
-                    <div>
-                      <dt>AbuseIPDB confidence score</dt>
-                      <dd>{{ evidence.score }} / 100</dd>
-                    </div>
-                    <div>
-                      <dt>Reports</dt>
-                      <dd>{{ evidence.total_reports }}</dd>
-                    </div>
-                    <div>
-                      <dt>Distinct reporters</dt>
-                      <dd>{{ evidence.distinct_reporters }}</dd>
-                    </div>
-                    {% if evidence.last_reported_at %}
-                      <div class="report-time">
-                        <dt>Last report</dt>
-                        <dd>{{ evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
-                      </div>
-                    {% endif %}
-                    {% for label, value in [
-                      ("Country code", evidence.country_code),
-                      ("ISP", evidence.isp),
-                      ("Usage type", evidence.usage_type),
-                      ("Domain", evidence.domain)
-                    ] %}
-                      {% if value %}
-                        <div>
-                          <dt>{{ label }}</dt>
-                          <dd>{{ value }}</dd>
-                        </div>
-                      {% endif %}
-                    {% endfor %}
-                  </dl>
-                {% endif %}
-              </section>
+              <div class="provider-results">
+                {% for result in results %}
+                  {% include "provider_result.html" %}
+                {% endfor %}
+              </div>
             {% else %}
               <div class="result-hero empty-state">
                 {% if lookup_enabled %}
                   <p class="empty-title">Ready for a lookup</p>
-                  <p>Analyze a public IPv4 address to see the available AbuseIPDB reports and network details.</p>
+                  <p>Analyze a public IPv4 address to see reputation findings from your configured providers.</p>
                 {% else %}
-                  <p class="empty-title">AbuseIPDB key required</p>
+                  <p class="empty-title">Provider key required</p>
                   <p>Results will appear here after the provider is configured and an address is checked.</p>
                 {% endif %}
               </div>

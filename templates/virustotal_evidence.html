@@ -1,0 +1,21 @@
+<dl class="evidence">
+  {% for label, value in [
+    ("Malicious", evidence.malicious),
+    ("Suspicious", evidence.suspicious),
+    ("Harmless", evidence.harmless),
+    ("Undetected", evidence.undetected),
+    ("Scanner timeouts", evidence.scanner_timeouts),
+    ("Last analysis", evidence.last_analysis_at.strftime('%Y-%m-%d %H:%M UTC') if evidence.last_analysis_at else none),
+    ("Country code", evidence.country),
+    ("AS number", evidence.asn),
+    ("AS owner", evidence.as_owner)
+  ] %}
+    {% if value is not none %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>{{ value }}</dd>
+      </div>
+    {% endif %}
+  {% endfor %}
+</dl>
+<p class="help">Undetected means the scanner gave no opinion.</p>

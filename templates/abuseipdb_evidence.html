@@ -1,0 +1,23 @@
+<p class="help">Reporting window <strong>{{ evidence.window_days }} days</strong></p>
+<dl class="evidence">
+  <div>
+    <dt>AbuseIPDB confidence score</dt>
+    <dd>{{ evidence.score }} / 100</dd>
+  </div>
+  {% for label, value in [
+    ("Reports", evidence.total_reports),
+    ("Distinct reporters", evidence.distinct_reporters),
+    ("Last report", evidence.last_reported_at.strftime('%Y-%m-%d %H:%M UTC') if evidence.last_reported_at else none),
+    ("Country code", evidence.country_code),
+    ("ISP", evidence.isp),
+    ("Usage type", evidence.usage_type),
+    ("Domain", evidence.domain)
+  ] %}
+    {% if value is not none %}
+      <div>
+        <dt>{{ label }}</dt>
+        <dd>{{ value }}</dd>
+      </div>
+    {% endif %}
+  {% endfor %}
+</dl>

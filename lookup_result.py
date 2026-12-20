@@ -3,12 +3,15 @@ from datetime import datetime
 from enum import StrEnum
 from ipaddress import IPv4Address
 
-REPORT_WINDOW_DAYS = 90
+class Provider(StrEnum):
+    ABUSEIPDB = "AbuseIPDB"
+    VIRUSTOTAL = "VirusTotal"
 
 
 class LookupStatus(StrEnum):
     USABLE = "Evidence available"
-    NO_RECORD = "No reports"
+    NO_RECORD = "No record"
+    NO_OPINIONS = "No scanner opinions"
     TIMEOUT = "Timeout"
     MISSING_CREDENTIALS = "Credentials unavailable"
     INVALID_CREDENTIALS = "Credentials rejected"
@@ -18,28 +21,12 @@ class LookupStatus(StrEnum):
 
 
 @dataclass(frozen=True)
-class Evidence:
-    score: int
-    total_reports: int
-    distinct_reporters: int
-    last_reported_at: datetime | None
-    country_code: str | None = None
-    isp: str | None = None
-    usage_type: str | None = None
-    domain: str | None = None
+class LookupResult[Evidence]:
+    """A provider's outcome for one validated address."""
 
-
-@dataclass(frozen=True)
-class LookupResult:
     address: IPv4Address
+    provider: Provider
     status: LookupStatus
     detail: str
     evidence: Evidence | None = None
-    window_days: int = REPORT_WINDOW_DAYS
-
-    @classmethod
-    def from_evidence(cls, address: IPv4Address, evidence: Evidence) -> "LookupResult":
-        """Describe whether a completed lookup supplied reports in the window."""
-        if evidence.total_reports == 0:
-            return cls(address, LookupStatus.NO_RECORD, "No reports in the reporting window.", evidence)
-        return cls(address, LookupStatus.USABLE, "Reports are available for review.", evidence)
+    retrieved_at: datetime | None = None

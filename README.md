@@ -1,6 +1,6 @@
 # IP Triage Desk
 
-IP Triage Desk is a local Flask application for reviewing public IPv4 reputation evidence. Enter one address to see what AbuseIPDB reported. The [Phase 2 plan](docs/phase2%20plan.md) covers side-by-side results from additional providers.
+IP Triage Desk is a local Flask application for reviewing public IPv4 reputation evidence. Enter one address to compare AbuseIPDB reports with VirusTotal scanner counts. Each provider keeps its own findings, timestamps and lookup status.
 
 ## Run locally on Ubuntu
 
@@ -14,11 +14,11 @@ nano .env
 .venv/bin/python app.py
 ```
 
-In `.env`, paste your key after `ABUSEIPDB_API_KEY=`. Git ignores this file. The app reads it at startup and keeps any value already exported in the server environment. Restart the app after changing the file.
+Configure either or both providers in the project's `.env`. Paste the AbuseIPDB key after `ABUSEIPDB_API_KEY=`. For VirusTotal, find your key in your Community account and add a line beginning with `VIRUSTOTAL_API_KEY=`. Git ignores this file. The app reads it at startup and keeps any value already exported in the server environment. Restart the app after changing the file. [VirusTotal key setup](https://docs.virustotal.com/reference/intro/getting-started)
 
 Open [IP Triage Desk](http://127.0.0.1:5000/) in a browser. [Waitress](https://flask.palletsprojects.com/en/stable/deploying/waitress/) serves the app on the machine's IPv4 loopback address. Press Ctrl+C to stop it.
 
-Installing the pinned packages in [requirements.txt](requirements.txt) requires access to a package index. Lookups require the server-side key and a connection to AbuseIPDB.
+Installing the pinned packages in [requirements.txt](requirements.txt) requires access to a package index. Lookups require a server-side key and a connection to the configured provider.
 
 ### Open it from Windows over SSH
 
@@ -42,11 +42,16 @@ To confirm the listening address, run `ss -ltnp 'sport = :5000'` and look for `1
 
 ## Check one address
 
-The form accepts ordinary dots and defanged `[.]` separators. Validation runs locally before any provider request. Lookups contact AbuseIPDB and leave the checked address untouched.
+The form accepts ordinary dots and defanged `[.]` separators. Validation runs locally before any provider request. Analyze sends the normalized address to each provider named on the form.
 
-**Analyze** sends the normalized public IPv4 address, a 90-day window and the API key over HTTPS to AbuseIPDB's read-only [CHECK endpoint](https://docs.abuseipdb.com/api/v2#check-endpoint). The key is sent in a server-side request header. The lookup uses a 3-second connection timeout and a 5-second read timeout. A request that hits a quota limit shows the wait time when the provider supplies it. The app makes one attempt per submission with no automatic retries or redirects.
+- **AbuseIPDB** receives the address, a 90-day report window and a server-side key header. The dashboard shows the provider's confidence score, report and reporter counts, last report date and available network details. [AbuseIPDB CHECK reference](https://docs.abuseipdb.com/api/v2#check-endpoint)
+- **VirusTotal** receives the address and a server-side key header at its IP report endpoint. The dashboard keeps malicious, suspicious, harmless, undetected and available scanner timeout counts separate. It shows the last analysis time when supplied. **Undetected** means the scanner offered no opinion. [VirusTotal IP report](https://docs.virustotal.com/reference/ip-info) · [IP report fields](https://docs.virustotal.com/reference/ip-object)
 
-The dashboard shows AbuseIPDB's confidence score, report and reporter counts, last report date and available metadata. A result with zero reports shows **No reports** for the selected window. Missing credentials, rejected credentials, quota limits, timeouts and invalid responses have distinct statuses and explanations.
+**VirusTotal privacy and eligibility.** VirusTotal warns that queried addresses can be scanned and included in its community dataset. Use only public addresses approved for sharing. The app only requests the IP report endpoint. VirusTotal's free Public API is subject to noncommercial and business-use restrictions. [VirusTotal IP report notice](https://docs.virustotal.com/reference/ip-info) · [Public API terms and quotas](https://docs.virustotal.com/reference/public-vs-premium-api)
+
+Both HTTPS requests use a 3-second connection timeout and a 5-second read timeout. The app makes at most one request per provider per submission and follows no redirects. A missing key or provider failure leaves the other provider's findings visible. Dates are shown in UTC and distinguish provider observations from retrieval time.
+
+VirusTotal checks use a local rolling limit of four attempts per minute and 500 every 24 hours. The limit applies across requests in the running process and resets at restart. A provider rate-limit response pauses VirusTotal lookups using its retry interval when available, or one minute otherwise. The provider enforces its account quota across all clients.
 
 Use Tab to navigate and Enter to submit. A new lookup hides the previous result while the request is pending. **Clear** empties the form and result.
 
@@ -56,9 +61,10 @@ Use Tab to navigate and Enter to submit. A new lookup hides the previous result 
 | --- | --- |
 | The browser cannot open the page | Start the app with `.venv/bin/python app.py`. Open `http://127.0.0.1:5000/` on the same machine. |
 | The server reports that port 5000 is in use | Run `ss -ltnp 'sport = :5000'` and check whether an earlier IP Triage Desk process is still running. Stop it from its terminal or free the port before restarting. |
-| The app reports **AbuseIPDB key required** or **Credentials rejected** | Check the key in `.env` and restart the app. If the key is also exported in the terminal, that value takes precedence. |
+| The app reports **Provider key required** or **Credentials rejected** | Check the relevant key in `.env` and restart the app. If the key is also exported in the terminal, that value takes precedence. |
 | The app reports **Quota exhausted** | Wait for the provider’s reset before submitting again. |
 | The result shows **No reports** | The provider answered and returned no reports within the selected window. The score and report count remain separate fields. |
+| VirusTotal shows **No record** or **No scanner opinions** | A missing IP report and a returned report without a scanner opinion are separate outcomes. Check the explanation in the VirusTotal panel. |
 
 ## Developer verification
 
@@ -69,4 +75,4 @@ Use Tab to navigate and Enter to submit. A new lookup hides the previous result 
 
 The suite uses synthetic data and mocked provider responses. It covers normalization, rejected input, reported score and counts, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
 
-The [Phase 1 plan](docs/phase1%20plan.md) records the checked release scenarios.
+The [Phase 1 plan](docs/phase1%20plan.md) and [Phase 2 plan](docs/phase2%20plan.md) record the checked scenarios.

@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from ipaddress import IPv4Address
 from ssl import CERT_REQUIRED
@@ -5,23 +6,38 @@ from ssl import CERT_REQUIRED
 from urllib3 import PoolManager, Timeout
 from urllib3.exceptions import HTTPError, NewConnectionError, TimeoutError
 
-from lookup_result import REPORT_WINDOW_DAYS, Evidence, LookupResult, LookupStatus
+from lookup_result import LookupResult, LookupStatus, Provider
 
 CHECK_URL = "https://api.abuseipdb.com/api/v2/check"
 HTTP = PoolManager(cert_reqs=CERT_REQUIRED)
+REPORT_WINDOW_DAYS = 90
+SOURCE = Provider.ABUSEIPDB
 
 
-def check_address(address: IPv4Address, api_key: str) -> LookupResult:
+@dataclass(frozen=True)
+class AbuseIPDBEvidence:
+    score: int
+    total_reports: int
+    distinct_reporters: int
+    last_reported_at: datetime | None
+    country_code: str | None = None
+    isp: str | None = None
+    usage_type: str | None = None
+    domain: str | None = None
+    window_days: int = REPORT_WINDOW_DAYS
+
+
+def check_address(address: IPv4Address, api_key: str) -> LookupResult[AbuseIPDBEvidence]:
     """Fetch and normalize one AbuseIPDB check for a validated address."""
     api_key = api_key.strip()
     if not api_key:
         return LookupResult(
-            address, LookupStatus.MISSING_CREDENTIALS,
+            address, SOURCE, LookupStatus.MISSING_CREDENTIALS,
             "Set ABUSEIPDB_API_KEY in .env or in the server environment and restart the app.",
         )
     if not api_key.isascii() or not api_key.isprintable() or " " in api_key:
         return LookupResult(
-            address, LookupStatus.INVALID_CREDENTIALS,
+            address, SOURCE, LookupStatus.INVALID_CREDENTIALS,
             "Check the format of the configured AbuseIPDB API key.",
         )
 
@@ -37,40 +53,52 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult:
         )
     except HTTPError as error:
         if isinstance(error, TimeoutError) and not isinstance(error, NewConnectionError):
-            return LookupResult(address, LookupStatus.TIMEOUT, "The lookup timed out before evidence arrived.")
-        return LookupResult(address, LookupStatus.UNAVAILABLE, "Could not complete the AbuseIPDB request.")
+            return LookupResult(address, SOURCE, LookupStatus.TIMEOUT, "The lookup timed out before evidence arrived.")
+        return LookupResult(address, SOURCE, LookupStatus.UNAVAILABLE, "Could not complete the AbuseIPDB request.")
 
+    retrieved_at = datetime.now(UTC)
     if response.status in (401, 403):
         return LookupResult(
-            address, LookupStatus.INVALID_CREDENTIALS,
+            address, SOURCE, LookupStatus.INVALID_CREDENTIALS,
             "AbuseIPDB rejected the configured API key or its access.",
+            retrieved_at=retrieved_at,
         )
     if response.status == 429:
         retry_after = response.headers.get("Retry-After", "")
         detail = "AbuseIPDB reported a rate limit. Wait for the quota to reset before trying again."
         if retry_after.isascii() and retry_after.isdecimal() and len(retry_after) <= 10:
             detail = f"AbuseIPDB reported a rate limit. Wait {int(retry_after)} seconds before trying again."
-        return LookupResult(address, LookupStatus.QUOTA_EXHAUSTED, detail)
+        return LookupResult(address, SOURCE, LookupStatus.QUOTA_EXHAUSTED, detail, retrieved_at=retrieved_at)
     if response.status != 200:
         return LookupResult(
-            address, LookupStatus.UNAVAILABLE,
+            address, SOURCE, LookupStatus.UNAVAILABLE,
             f"AbuseIPDB returned HTTP {response.status} without usable evidence.",
+            retrieved_at=retrieved_at,
         )
 
     try:
         payload = response.json()
     except (ValueError, RecursionError):
-        return LookupResult(address, LookupStatus.MALFORMED, "AbuseIPDB did not return valid JSON.")
+        return LookupResult(
+            address, SOURCE, LookupStatus.MALFORMED, "AbuseIPDB did not return valid JSON.",
+            retrieved_at=retrieved_at,
+        )
 
     try:
         evidence = parse_evidence(payload, address)
     except ValueError as error:
-        return LookupResult(address, LookupStatus.MALFORMED, str(error))
+        return LookupResult(address, SOURCE, LookupStatus.MALFORMED, str(error), retrieved_at=retrieved_at)
 
-    return LookupResult.from_evidence(address, evidence)
+    if evidence.total_reports == 0:
+        return LookupResult(
+            address, SOURCE, LookupStatus.NO_RECORD, "No reports in the reporting window.", evidence, retrieved_at,
+        )
+    return LookupResult(
+        address, SOURCE, LookupStatus.USABLE, "Reports are available for review.", evidence, retrieved_at,
+    )
 
 
-def parse_evidence(payload: object, address: IPv4Address) -> Evidence:
+def parse_evidence(payload: object, address: IPv4Address) -> AbuseIPDBEvidence:
     if not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
         raise ValueError("AbuseIPDB omitted the check data.")
     data = payload["data"]
@@ -91,7 +119,7 @@ def parse_evidence(payload: object, address: IPv4Address) -> Evidence:
     if reports > 0 and reported_at is None:
         raise ValueError("AbuseIPDB returned reports without a last report date.")
 
-    return Evidence(
+    return AbuseIPDBEvidence(
         score=score,
         total_reports=reports,
         distinct_reporters=reporters,

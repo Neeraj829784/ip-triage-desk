@@ -6,8 +6,10 @@ from dotenv import load_dotenv
 from flask import Flask, abort, render_template, request
 from waitress import serve
 
-from abuseipdb import check_address
+from abuseipdb import check_address as check_abuseipdb
+from lookup_result import Provider
 from validation import InvalidAddress, validate_address
+from virustotal import check_address as check_virustotal
 
 MAX_REQUEST_BYTES = 4096
 app = Flask(__name__)
@@ -29,10 +31,20 @@ def protect_response(response):
     return response
 
 
+def provider_keys():
+    return {
+        Provider.ABUSEIPDB: getenv("ABUSEIPDB_API_KEY", "").strip(),
+        Provider.VIRUSTOTAL: getenv("VIRUSTOTAL_API_KEY", "").strip(),
+    }
+
+
 def render_desk(**context):
+    providers = [provider for provider, key in provider_keys().items() if key]
     return render_template(
         "index.html",
-        lookup_enabled=bool(getenv("ABUSEIPDB_API_KEY", "").strip()),
+        lookup_enabled=bool(providers),
+        destination=" and ".join(providers),
+        virustotal_enabled=Provider.VIRUSTOTAL in providers,
         **context,
     )
 
@@ -61,8 +73,12 @@ def lookup():
     except InvalidAddress as error:
         return render_desk(error=str(error)), 400
 
-    result = check_address(address, getenv("ABUSEIPDB_API_KEY", ""))
-    return render_desk(result=result, checked_at=datetime.now(UTC))
+    keys = provider_keys()
+    results = (
+        check_abuseipdb(address, keys[Provider.ABUSEIPDB]),
+        check_virustotal(address, keys[Provider.VIRUSTOTAL]),
+    )
+    return render_desk(address=address, results=results, checked_at=datetime.now(UTC))
 
 
 def main():

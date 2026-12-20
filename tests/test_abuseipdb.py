@@ -97,7 +97,7 @@ def test_dashboard_disables_lookup_with_no_credentials(provider, monkeypatch):
         response = client.get("/")
 
     assert response.status_code == 200
-    assert "AbuseIPDB key required" in response.text
+    assert "Provider key required" in response.text
     assert 'type="submit" disabled' in response.text
     assert response.text.count("<form ") == 1
     assert "/demo" not in response.text
