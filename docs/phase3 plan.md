@@ -17,6 +17,10 @@ Start after [Phase 2](phase2%20plan.md) passes its release checks. The analyst s
 - [ ] **3.9 · Measure performance and automate checks.** Record environment, batch size, repetitions, simulated delays, request counts, first-result time, total latency and cache hits. Compare identical cold and warm batches. Run offline tests and a Python security scan in GitHub Actions within the free allowance. Keep live credentials out of CI.
 - [ ] **3.10 · Prepare the release.** Verify fresh setup and the lookup workflow with approved credentials and addresses. Update the README, approved screenshots, architecture diagram, API reference, evidence methodology and verification results. Write two case studies covering conflict and incomplete evidence. Record a short walkthrough.
 
+## Source expansion
+
+- [x] **3.11 · Add Spamhaus DROP network context.** The dashboard and CSV report local matches against the public IPv4 list, including the matched range, listing IDs, timestamps and attribution. The [source guide](../README.md#spamhaus-drop) documents reuse across batches and restarts. On 2026-12-20, 172 offline tests passed. Chromium checked pending-to-final updates, keyboard focus and CSV with synthetic feed records at 320 and 1280 px. A live feed download parsed 1,763 listings across 1,762 prefixes. Its publication timestamp was outside the 26-hour validity window, so it supplied no current match evidence. No submitted IP was sent to Spamhaus.
+
 ## Initial evidence policy
 
 1. Keep each source's observations, reporting window and lookup status visible.

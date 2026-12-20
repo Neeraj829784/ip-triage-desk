@@ -144,6 +144,11 @@ if (batch && batch.dataset.finished === "no") {
           panel.querySelector(".lookup-status strong").textContent = "Interrupted";
           panel.querySelector(".provider-detail").textContent = "No final response received.";
         }
+        for (const finding of table.querySelectorAll("[data-drop-pending]")) {
+          finding.querySelector(".drop-status").textContent = "Interrupted";
+          const detail = finding.querySelector(".drop-detail");
+          if (detail) detail.textContent = "The feed check did not finish.";
+        }
         return;
       }
       if (!response.ok) throw new Error("Progress unavailable");
@@ -161,6 +166,10 @@ if (batch && batch.dataset.finished === "no") {
       for (const assessment of table.querySelectorAll(".evidence-quality")) {
         const replacement = page.getElementById(assessment.id);
         if (!assessment.isEqualNode(replacement)) assessment.replaceWith(replacement);
+      }
+      for (const finding of table.querySelectorAll("[data-drop-pending]")) {
+        const replacement = page.getElementById(finding.id);
+        if (!finding.isEqualNode(replacement)) finding.replaceWith(replacement);
       }
       updateTable();
       const coverage = document.querySelector("#batch-coverage");

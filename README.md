@@ -1,6 +1,6 @@
 # IP Triage Desk
 
-IP Triage Desk is a local Flask application for reviewing public IPv4 reputation evidence. Enter up to 25 addresses to compare AbuseIPDB reports with VirusTotal scanner counts. Each provider keeps its own findings, timestamps and lookup status.
+IP Triage Desk is a local Flask application for reviewing public IPv4 reputation evidence. Enter up to 25 addresses to compare AbuseIPDB reports, VirusTotal scanner counts and Spamhaus DROP network listings. Each source keeps its own findings, timestamps and status.
 
 ## Run locally on Ubuntu
 
@@ -18,7 +18,7 @@ Configure either or both providers in the project's `.env`. Paste the AbuseIPDB 
 
 Open [IP Triage Desk](http://127.0.0.1:5000/) in a browser. [Waitress](https://flask.palletsprojects.com/en/stable/deploying/waitress/) serves the app on the machine's IPv4 loopback address. Press Ctrl+C to stop it.
 
-Installing the pinned packages in [requirements.txt](requirements.txt) requires access to a package index. Lookups require a server-side key and a connection to the configured provider.
+Installing the pinned packages in [requirements.txt](requirements.txt) requires access to a package index. AbuseIPDB and VirusTotal lookups require server-side keys. The Spamhaus DROP check is available without either key and needs a connection to download the list when a refresh is due.
 
 ### Open it from Windows over SSH
 
@@ -51,7 +51,7 @@ Separate entries with commas or new lines. Empty entries are ignored. The app re
 
 Both HTTPS requests use a 3-second connection timeout and a 5-second read timeout. The app follows no redirects. A missing key or provider failure leaves the other provider's findings visible. Dates are shown in UTC and distinguish provider observations from retrieval time.
 
-The source cards show which keys are configured. A saved key can still be rejected during a lookup. Expand **How to read findings** for the meaning of each source’s measurements.
+The source cards show which API keys are configured and whether the local DROP check is available. A saved key can still be rejected during a lookup. Expand **How to read findings** for the meaning of the API measurements.
 
 Use Tab to navigate, Enter for a new line and Analyze to submit. Ctrl+Enter or Command+Enter also submits with JavaScript. With JavaScript enabled, press `/` outside the input to focus it. The **Lookup guide** explains sharing and evidence gaps. A new lookup hides the previous result while the request is pending. Use **Clear** (×) to empty the form and result. Where clipboard access is available, **Copy IP address** copies the normalized address beside the reports even if you have started entering a different address.
 
@@ -59,7 +59,7 @@ The reports appear side by side on wider screens and stack on phones. Read the l
 
 ## Batch progress and limits
 
-Analyze redirects to a private local batch link. Keep the server running. Each source has one worker, so a slow response can delay later checks for that source while the other worker continues. At most eight batches can be active. Overlapping batches share an unfinished lookup for the same address, source and parameters. The progress indicator counts finished checks for configured sources, including failures and cache hits. Provider coverage counts each outcome by source. Consult the status and details for the individual address. Pending, no record, no scanner opinions and failures leave different gaps.
+Analyze redirects to a private local batch link. Keep the server running. Each source has one worker and can continue independently. At most eight batches can be active. Overlapping batches share unfinished AbuseIPDB and VirusTotal lookups for the same address and parameters. DROP reuses one local list across batches. The progress indicator counts finished checks, including failures and cache hits. Provider coverage summarizes the two reputation APIs. The DROP outcome appears beside each address.
 
 The browser checks for changes about once a second. **Refresh progress** works without JavaScript and never submits another batch. After five consecutive connection failures automatic updates pause. Clearing the page or closing a tab leaves submitted work running. Keep batch links private. Links expire 15 minutes after completion or earlier if displaced by newer completed batches. The server keeps up to 32 completed batches in memory and prunes them on access. Restarting interrupts work and clears those links. An open page that receives an interruption notice keeps findings it already displayed. Reloading cannot restore them.
 
@@ -77,17 +77,25 @@ The assessment counts each provider once. **Insufficient** means neither provide
 
 The desk treats an AbuseIPDB confidence score of 50 or higher as a warning and any malicious or suspicious VirusTotal detection as a warning. Lower-confidence abuse reports and harmless-only scanner opinions can support lower concern together. The original reports and scanner counts stay visible so the analyst can weigh them. A timeout, empty response or exhausted quota contributes no evidence.
 
+## Spamhaus DROP
+
+The desk downloads the public IPv4 list from The Spamhaus Project over HTTPS. **Analyze** checks each validated address against that list locally. A **Listed network** result gives the most specific matching range and all listing IDs for that range. **No matching network** means the address was absent from that edition of the list. The separate evidence quality rating uses AbuseIPDB and VirusTotal. [Spamhaus DROP documentation](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)
+
+The first valid batch downloads the list. Later batches reuse it and refresh when at least 24 hours have passed since the last attempt, or later if the server requests a longer wait. The request timing and latest validated public list are stored in the ignored `instance/spamhaus-drop.sqlite3` file and reused after restart. This database holds the list with its published date and copyright, and contains no submitted addresses. [Download guidance and attribution](https://www.spamhaus.org/faqs/do-not-route-or-peer-drop/)
+
+The dashboard shows list publication and download times separately. The desk uses the 26-hour expiry interval in Spamhaus's published conversion example. An expired list yields **Feed expired** and membership remains unknown. A malformed or failed refresh leaves the last validated list available while it is still current. The checkout is private. Review the provider’s terms before using its name or data in public portfolio material. [Spamhaus DROP fair use policy](https://www.spamhaus.org/blocklists/drop-fair-use-policy/)
+
 ## Download batch CSV
 
 Choose **Download batch CSV** to save the full displayed batch revision in input order. The file includes one row per normalized address and provider, with status, reason, UTC timestamps, cache flag and available evidence. Filters control the on-screen table. Skipped inputs stay on the page. Blank evidence cells indicate missing values and a recorded zero is exported as `0`.
 
 Download during or after a batch. If results advance before the download starts, follow **Open the latest results** and download again. To keep the original text and types in a spreadsheet, import the file as UTF-8 and set text columns to Text. Formula-like strings receive a visible `[text] ` prefix in the CSV. Keep exports private and review your provider terms before sharing. [OWASP CSV injection guidance](https://owasp.org/www-community/attacks/CSV_Injection)
 
-The CSV includes the same provider lookup reference, observation time and freshness shown in the dashboard.
+The CSV includes the same lookup reference, observation time and freshness shown for the reputation APIs. DROP rows carry the matched range and listing IDs when available, plus the list publication time, download time and copyright.
 
 ## Observation freshness
 
-Each provider panel links to the documentation for the lookup it used. AbuseIPDB dates its evidence by the last report and uses the returned finding’s reporting window (currently 90 days). VirusTotal dates its evidence by the last analysis and uses a local 30-day cutoff. An observation exactly at the cutoff is timely. Older observations are stale. Missing dates are undated, and observations dated after retrieval are future-dated.
+Each reputation API panel links to the documentation for the lookup it used. AbuseIPDB dates its evidence by the last report and uses the returned finding’s reporting window (currently 90 days). VirusTotal dates its evidence by the last analysis and uses a local 30-day cutoff. An observation exactly at the cutoff is timely. Older observations are stale. Missing dates are undated, and observations dated after retrieval are future-dated.
 
 Freshness is assessed at batch start for cached results and at retrieval for newly fetched results. The response retrieval time and cache age stay visible separately. A new retrieval can contain an old observation. The existing Phase 2 cache rows already contain the provider times and retrieval time, so the same policy applies without rewriting stored rows.
 
@@ -95,7 +103,7 @@ Freshness is assessed at batch start for cached results and at retrieval for new
 
 SQLite keeps usable findings in memory for one hour by default. Set `CACHE_TTL_SECONDS` in `.env` to a whole number from 0 through 86400 and restart. Zero disables reuse. The key combines the normalized address, source and request parameters, including the AbuseIPDB reporting window. A **Cached** label preserves the original UTC retrieval time. No reports, no record, no opinions and errors always require a fresh check. Expired rows are removed on the next cache read. Stopping the server clears the database.
 
-Reviewed on 2026-12-20, [AbuseIPDB terms, section 9](https://www.abuseipdb.com/legal), [VirusTotal terms](https://www.virustotal.com/gui/terms-of-service) and [Public API restrictions](https://docs.virustotal.com/reference/public-vs-premium-api) do not establish a general right to archive or redistribute reports. This local tool keeps normalized fields in process memory and writes no provider results to disk. The hour is an application freshness choice. Use only within your account permissions and disable caching if required.
+Reviewed on 2026-12-20, [AbuseIPDB terms, section 9](https://www.abuseipdb.com/legal), [VirusTotal terms](https://www.virustotal.com/gui/terms-of-service) and [Public API restrictions](https://docs.virustotal.com/reference/public-vs-premium-api) do not establish a general right to archive or redistribute reports. This local tool keeps results from those two APIs in process memory. The hour is an application freshness choice. Use only within your account permissions and disable caching if required.
 
 ## Troubleshoot
 
@@ -107,6 +115,7 @@ Reviewed on 2026-12-20, [AbuseIPDB terms, section 9](https://www.abuseipdb.com/l
 | The app reports **Quota exhausted** | Wait for the provider’s reset before submitting again. |
 | The result shows **No reports** | The provider answered and returned no reports within the selected window. The score and report count remain separate fields. |
 | VirusTotal shows **No record** or **No scanner opinions** | A missing IP report and a returned report without a scanner opinion are separate outcomes. Check the explanation in the VirusTotal panel. |
+| Spamhaus DROP shows **Feed expired** | The list’s publication timestamp is outside its validity window. The next eligible batch will check for a new list. |
 
 ## Developer verification
 

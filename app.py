@@ -11,11 +11,18 @@ from evidence_quality import assess_evidence
 from lookup_result import LookupStatus, Provider
 from provider_coverage import coverage_counts
 from scheduler import QueueFull, Scheduler
+from spamhaus_drop import DropFeed
 from validation import InvalidAddress, validate_batch
 
 MAX_REQUEST_BYTES = 4096
 app = Flask(__name__)
-app.extensions["scheduler"] = Scheduler(EvidenceCache())
+
+
+def create_scheduler(ttl: int = 3600) -> Scheduler:
+    return Scheduler(EvidenceCache(ttl), drop_feed=DropFeed(Path(app.instance_path) / "spamhaus-drop.sqlite3"))
+
+
+app.extensions["scheduler"] = create_scheduler()
 app.config.update(
     TRUSTED_HOSTS=["127.0.0.1", "localhost"],
     MAX_CONTENT_LENGTH=MAX_REQUEST_BYTES,
@@ -43,11 +50,13 @@ def provider_keys():
 
 def render_desk(**context):
     providers = [provider for provider, key in provider_keys().items() if key]
+    drop_enabled = app.extensions["scheduler"].drop_feed is not None
     return render_template(
         "index.html",
         providers=Provider,
         configured=providers,
-        lookup_enabled=bool(providers),
+        lookup_enabled=bool(providers) or drop_enabled,
+        drop_enabled=drop_enabled,
         destination=" and ".join(providers),
         virustotal_enabled=Provider.VIRUSTOTAL in providers,
         **context,
@@ -128,7 +137,7 @@ def main():
     load_dotenv(Path(__file__).resolve().with_name(".env"), override=False, interpolate=False)
     ttl = int(getenv("CACHE_TTL_SECONDS", "3600"))
     app.extensions["scheduler"].close()
-    scheduler = Scheduler(EvidenceCache(ttl))
+    scheduler = create_scheduler(ttl)
     app.extensions["scheduler"] = scheduler
     try:
         serve(app, host="127.0.0.1", port=5000, max_request_body_size=MAX_REQUEST_BYTES)

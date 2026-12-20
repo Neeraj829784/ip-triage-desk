@@ -23,9 +23,9 @@
           <h3>Choose an address</h3>
           <p>Use up to 25 public IPv4 addresses approved for sharing. Separate them with commas or new lines. Dots and <code>[.]</code> are accepted. Private and invalid entries are skipped locally. Clearing the page leaves submitted lookups running.</p>
           <h3>Check the sources</h3>
-          <p>Configured means a key is present. Each provider checks its key when you submit. To add one, set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project’s <code>.env</code> file and restart the app.</p>
+          <p>AbuseIPDB and VirusTotal check their keys when you submit. To add a key, set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project’s <code>.env</code> file and restart the app.{% if drop_enabled %} Spamhaus DROP uses a public list and checks addresses locally.{% endif %}</p>
           <h3>Compare the findings</h3>
-          <p>AbuseIPDB measures community reports. VirusTotal counts scanner classifications. Compare the dates and counts separately. A missing response leaves a gap, even when another source shows zero detections.</p>
+          <p>AbuseIPDB measures community reports. VirusTotal counts scanner classifications.{% if drop_enabled %} Spamhaus DROP can show that the address falls inside a listed network.{% endif %} A missing response leaves a gap, even when another source shows zero detections.</p>
         </dialog>
       </div>
     </header>
@@ -37,7 +37,7 @@
         {% endif %}
         <h2 id="lookup-title">IP reputation lookup</h2>
         {% if not reports %}
-          <p class="intro">Compare abuse reports and scanner findings for up to 25 IPs.</p>
+          <p class="intro">Compare abuse reports, scanner findings{% if drop_enabled %} and DROP network listings{% endif %} for up to 25 IPs.</p>
         {% endif %}
         <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking IP reputation…">
           <div class="query">
@@ -59,7 +59,10 @@
           <div class="notice">
             {{ icon('lock') }}
             <div>
-              <p id="ip-help">Use commas or new lines. <code>[.]</code> is accepted. {% if lookup_enabled %}Analyze sends each unique public address to <strong>{{ destination }}</strong> unless cached.{% endif %}</p>
+              <p id="ip-help">Use commas or new lines. <code>[.]</code> is accepted.
+                {% if configured %}Analyze sends each unique public address to <strong>{{ destination }}</strong> unless cached.{% endif %}
+                {% if drop_enabled %}Spamhaus DROP checks run locally. The list download sends no lookup addresses.{% endif %}
+              </p>
               {% if virustotal_enabled %}
                 <p id="virustotal-disclosure">VirusTotal may scan queried addresses and add them to its community dataset. Only share approved addresses.</p>
               {% endif %}
@@ -97,12 +100,19 @@
         {% else %}
           <div class="section-heading">
             <h2 class="result-title">{{ icon('layers') }} Intelligence sources</h2>
-            <p class="summary">{{ configured|length }} of {{ providers|length }} configured</p>
+            <p class="summary">{{ configured|length }} of {{ providers|length }} {% if drop_enabled %}API keys configured{% else %}configured{% endif %}</p>
           </div>
           <div class="sources">
             {% for source in providers %}
               {% include "source.html" %}
             {% endfor %}
+            {% if drop_enabled %}
+              <section class="panel" aria-labelledby="drop-source">
+                <h3 id="drop-source">Spamhaus DROP</h3>
+                <p>Checks whether an IPv4 address belongs to a listed network. No API key required.</p>
+                <p class="context">Data by <a href="https://www.spamhaus.org/blocklists/do-not-route-or-peer/">The Spamhaus Project</a>.</p>
+              </section>
+            {% endif %}
           </div>
         {% endif %}
       </div>

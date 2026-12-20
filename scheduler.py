@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 from enrichment import find_evidence, lookup_parameters
 from evidence_cache import EvidenceCache
 from lookup_result import LookupResult, LookupStatus, Provider
+from spamhaus_drop import PENDING as DROP_PENDING, UNAVAILABLE as DROP_UNAVAILABLE, DropFeed, DropResult
 from validation import BatchInput
 
 MAX_ACTIVE = 8
@@ -37,17 +38,20 @@ class Batch:
     started: datetime
     jobs: dict[tuple[IPv4Address, Provider], Job]
     finished: float | None = None
+    drop_results: dict[IPv4Address, DropResult] | None = None
 
 
 class Scheduler:
     """One worker per provider keeps quota waits independent and bounds outbound work."""
 
-    def __init__(self, cache: EvidenceCache, clock=monotonic):
+    def __init__(self, cache: EvidenceCache, clock=monotonic, drop_feed: DropFeed | None = None):
         self.cache = cache
         self.clock = clock
         self.lock = Lock()
         self.stopping = Event()
         self.workers = {p: ThreadPoolExecutor(max_workers=1, thread_name_prefix=p.name) for p in Provider}
+        self.drop_feed = drop_feed
+        self.drop_worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="DROP") if drop_feed else None
         self.batches: dict[UUID, Batch] = {}
         self.inflight = {}
 
@@ -89,12 +93,25 @@ class Scheduler:
             }
             batch = Batch(submitted, started, jobs)
             self.batches[batch_id] = batch
+            if self.drop_worker:
+                self.drop_worker.submit(self._run_drop, batch)
             self._mark_finished(batch)
             return batch_id
 
     def _mark_finished(self, batch):
+        if self.drop_feed and batch.drop_results is None:
+            return
         if batch.finished is None and all(job.result.status not in PENDING for job in batch.jobs.values()):
             batch.finished = self.clock()
+
+    def _run_drop(self, batch):
+        try:
+            results = self.drop_feed.check(batch.submitted.addresses)
+        except Exception:
+            results = dict.fromkeys(batch.submitted.addresses, DROP_UNAVAILABLE)
+        with self.lock:
+            batch.drop_results = results
+            self._mark_finished(batch)
 
     def _run(self, identity, job, key):
         address, source, _ = identity
@@ -146,11 +163,19 @@ class Scheduler:
             statuses = [job.result.status for job in batch.jobs.values()]
             enabled = [status for status in statuses if status != LookupStatus.MISSING_CREDENTIALS]
             completed = sum(status not in PENDING for status in enabled)
+            drop_results = batch.drop_results
+            total = len(enabled)
+            if self.drop_feed:
+                total += len(reports)
+                if drop_results is None:
+                    drop_results = dict.fromkeys(reports, DROP_PENDING)
+                else:
+                    completed += len(drop_results)
             # Each job progresses from pending through optional waiting to a terminal result.
             revision = 2 * completed + enabled.count(LookupStatus.WAITING)
             return dict(
                 reports=reports, notes=batch.submitted.notes, started=batch.started,
-                completed=completed, total=len(enabled), revision=revision,
+                completed=completed, total=total, revision=revision, drop_results=drop_results,
                 finished=batch.finished is not None, batch_id=batch_id,
             )
 
@@ -158,4 +183,6 @@ class Scheduler:
         self.stopping.set()
         for worker in self.workers.values():
             worker.shutdown(cancel_futures=True)
+        if self.drop_worker:
+            self.drop_worker.shutdown(cancel_futures=True)
         self.cache.close()

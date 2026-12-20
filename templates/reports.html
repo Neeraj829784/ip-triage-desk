@@ -42,9 +42,17 @@
     <thead><tr><th scope="col">IPv4 address</th><th scope="col">AbuseIPDB</th><th scope="col">VirusTotal</th></tr></thead>
     {% for address, results in reports.items() %}
       {% set number = loop.index %}
+      {% set drop = drop_results.get(address) if drop_results else none %}
       <tbody data-address="{{ address }}" data-order="{{ number }}">
         <tr>
-          <th scope="row"><code>{{ address }}</code></th>
+          <th scope="row">
+            <code>{{ address }}</code>
+            {% if drop %}
+              <small class="drop-finding" id="drop-summary-{{ number }}" {% if drop.status.name == "PENDING" %}data-drop-pending{% endif %}>
+                DROP · <span class="drop-status">{{ drop.status }}</span>
+              </small>
+            {% endif %}
+          </th>
           {% for result in results %}
             <td id="summary-{{ number }}-{{ result.provider.name|lower }}" data-source="{{ result.provider.name }}"
                 data-status="{{ result.status.name }}"
@@ -85,7 +93,7 @@
               {% set assessment = evidence_quality[address] %}
               <section class="panel evidence-quality" id="assessment-{{ number }}" aria-labelledby="quality-{{ number }} report-{{ number }}">
                 <h3 id="quality-{{ number }}">Evidence quality · {{ assessment.rating }}</h3>
-                <p>{{ assessment.usable_sources }} of {{ assessment.expected_sources }} providers returned usable findings.</p>
+                <p>{{ assessment.usable_sources }} of {{ assessment.expected_sources }} providers returned usable reputation findings.{% if drop %} The DROP network check is shown below.{% endif %}</p>
                 <p>{{ assessment.agreement }}</p>
                 <ul>
                   {% for result in results %}
@@ -98,6 +106,9 @@
                   {% include "provider_result.html" %}
                 {% endfor %}
               </div>
+              {% if drop %}
+                {% include "drop_result.html" %}
+              {% endif %}
             </details>
           </td>
         </tr>

@@ -4,6 +4,8 @@ from datetime import UTC, datetime
 from io import StringIO
 from unicodedata import category
 
+from spamhaus_drop import FEED_URL, NAME
+
 EVIDENCE_COLUMNS = (
     "score", "total_reports", "distinct_reporters", "window_days", "last_reported_at",
     "country_code", "isp", "usage_type", "domain",
@@ -14,6 +16,7 @@ COLUMNS = (
     "batch_id", "revision", "started_at", "address", "provider", "status",
     "reason", "retrieved_at", "cached", *EVIDENCE_COLUMNS,
     "source_reference", "observed_at", "freshness",
+    "drop_cidr", "drop_listing_ids", "drop_published_at", "drop_copyright",
 )
 
 
@@ -36,12 +39,15 @@ def export_csv(snapshot):
     writer = csv.DictWriter(output, fieldnames=COLUMNS, quoting=csv.QUOTE_ALL)
     writer.writeheader()
     for address, results in snapshot["reports"].items():
+        batch_row = {
+            "batch_id": str(snapshot["batch_id"]),
+            "revision": snapshot["revision"],
+            "started_at": snapshot["started"],
+            "address": str(address),
+        }
         for result in results:
             row = {
-                "batch_id": str(snapshot["batch_id"]),
-                "revision": snapshot["revision"],
-                "started_at": snapshot["started"],
-                "address": str(address),
+                **batch_row,
                 "provider": result.provider,
                 "status": result.status.name,
                 "reason": result.detail,
@@ -53,5 +59,20 @@ def export_csv(snapshot):
             }
             if result.evidence is not None:
                 row.update(asdict(result.evidence))
+            writer.writerow({key: spreadsheet_cell(value) for key, value in row.items()})
+        if snapshot.get("drop_results"):
+            drop = snapshot["drop_results"][address]
+            row = {
+                **batch_row,
+                "provider": NAME,
+                "status": drop.status.name,
+                "reason": drop.detail,
+                "retrieved_at": drop.retrieved_at,
+                "source_reference": FEED_URL,
+                "drop_cidr": str(drop.network.cidr) if drop.network else None,
+                "drop_listing_ids": ", ".join(drop.network.listing_ids) if drop.network else None,
+                "drop_published_at": drop.published_at,
+                "drop_copyright": drop.copyright,
+            }
             writer.writerow({key: spreadsheet_cell(value) for key, value in row.items()})
     return output.getvalue()

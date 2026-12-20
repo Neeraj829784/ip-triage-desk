@@ -33,7 +33,9 @@ def test_startup_reads_project_env_and_preserves_exported_values(tmp_path, monke
         response = client.get("/")
 
     assert response.status_code == 200
-    assert ('type="submit" disabled' not in response.text) == lookup_enabled
+    assert 'type="submit" disabled' not in response.text
+    assert ("Analyze sends each unique public address to" in response.text) == lookup_enabled
+    assert "Spamhaus DROP checks run locally" in response.text
     assert "file-only-key" not in response.text
 
 

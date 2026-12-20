@@ -345,6 +345,9 @@ time, dd { font-variant-numeric: tabular-nums; }
 #address-table .detail-row td { padding-top: 0; }
 .address-details { margin: 0; padding-top: 0; border: 0; }
 .address-details .sources { margin-bottom: .8rem; }
+#address-table th .drop-finding { display: block; margin-top: .3rem; }
+.drop-panel { margin-bottom: .8rem; }
+.drop-panel > p { margin-top: .5rem; }
 .evidence-quality { margin-bottom: 1rem; }
 .evidence-quality > p { margin-top: .5rem; }
 .evidence-quality ul {
