@@ -14,7 +14,11 @@
       {% include "virustotal_evidence.html" %}
     {% endif %}
   {% endif %}
+  {% if result.evidence %}
+    <p class="context">Observation freshness <strong>{{ result.freshness(started) }}</strong></p>
+  {% endif %}
   {% if result.retrieved_at %}
     <p class="retrieved">{% if result.cached %}<strong>Cached</strong> · {% endif %}Retrieved at <time datetime="{{ result.retrieved_at.isoformat() }}">{{ result.retrieved_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
   {% endif %}
+  <p class="context"><a href="{{ result.source_reference }}">{{ result.provider }} lookup reference</a></p>
 </section>

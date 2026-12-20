@@ -45,6 +45,8 @@ def test_download_uses_the_displayed_revision_and_preserves_csv_fields(monkeypat
     assert abuse_row["score"] == abuse_row["total_reports"] == "0"
     assert abuse_row["status"] == "NO_RECORD" and abuse_row["reason"] == "No reports."
     assert abuse_row["cached"] == "yes" and abuse_row["retrieved_at"] == stamp.isoformat()
+    assert abuse_row["source_reference"] == "https://docs.abuseipdb.com/api/v2#check-endpoint"
+    assert abuse_row["observed_at"] == "" and abuse_row["freshness"] == "No usable observation"
     assert vt_row["status"] == "PENDING" and vt_row["reason"] == "Queued."
     assert vt_row["malicious"] == vt_row["score"] == vt_row["retrieved_at"] == ""
     assert vt_row["started_at"] == stamp.isoformat()

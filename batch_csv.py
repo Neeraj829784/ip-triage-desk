@@ -13,6 +13,7 @@ EVIDENCE_COLUMNS = (
 COLUMNS = (
     "batch_id", "revision", "started_at", "address", "provider", "status",
     "reason", "retrieved_at", "cached", *EVIDENCE_COLUMNS,
+    "source_reference", "observed_at", "freshness",
 )
 
 
@@ -46,6 +47,9 @@ def export_csv(snapshot):
                 "reason": result.detail,
                 "retrieved_at": result.retrieved_at,
                 "cached": "yes" if result.cached else "no",
+                "source_reference": result.source_reference,
+                "observed_at": result.observed_at,
+                "freshness": result.freshness(snapshot["started"]),
             }
             if result.evidence is not None:
                 row.update(asdict(result.evidence))

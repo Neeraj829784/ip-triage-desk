@@ -29,6 +29,10 @@ class VirusTotalEvidence:
     asn: int | None
     as_owner: str | None
 
+    @property
+    def observed_at(self) -> datetime | None:
+        return self.last_analysis_at
+
 
 def check_address(address: IPv4Address, api_key: str) -> LookupResult[VirusTotalEvidence]:
     """Fetch one VirusTotal IP report for a validated address."""

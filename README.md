@@ -79,6 +79,14 @@ Choose **Download batch CSV** to save the full displayed batch revision in input
 
 Download during or after a batch. If results advance before the download starts, follow **Open the latest results** and download again. To keep the original text and types in a spreadsheet, import the file as UTF-8 and set text columns to Text. Formula-like strings receive a visible `[text] ` prefix in the CSV. Keep exports private and review your provider terms before sharing. [OWASP CSV injection guidance](https://owasp.org/www-community/attacks/CSV_Injection)
 
+The CSV includes the same provider lookup reference, observation time and freshness shown in the dashboard.
+
+## Observation freshness
+
+Each provider panel links to the documentation for the lookup it used. AbuseIPDB dates its evidence by the last report and uses the returned finding’s reporting window (currently 90 days). VirusTotal dates its evidence by the last analysis and uses a local 30-day cutoff. An observation exactly at the cutoff is timely. Older observations are stale. Missing dates are undated, and observations dated after retrieval are future-dated.
+
+Freshness is assessed at batch start for cached results and at retrieval for newly fetched results. The response retrieval time and cache age stay visible separately. A new retrieval can contain an old observation. The existing Phase 2 cache rows already contain the provider times and retrieval time, so the same policy applies without rewriting stored rows.
+
 ## Local cache
 
 SQLite keeps usable findings in memory for one hour by default. Set `CACHE_TTL_SECONDS` in `.env` to a whole number from 0 through 86400 and restart. Zero disables reuse. The key combines the normalized address, source and request parameters, including the AbuseIPDB reporting window. A **Cached** label preserves the original UTC retrieval time. No reports, no record, no opinions and errors always require a fresh check. Expired rows are removed on the next cache read. Stopping the server clears the database.

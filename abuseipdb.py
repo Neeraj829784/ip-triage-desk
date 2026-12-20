@@ -29,6 +29,10 @@ class AbuseIPDBEvidence:
     domain: str | None = None
     window_days: int = REPORT_WINDOW_DAYS
 
+    @property
+    def observed_at(self) -> datetime | None:
+        return self.last_reported_at
+
 
 def check_address(address: IPv4Address, api_key: str) -> LookupResult[AbuseIPDBEvidence]:
     """Fetch and normalize one AbuseIPDB check for a validated address."""
