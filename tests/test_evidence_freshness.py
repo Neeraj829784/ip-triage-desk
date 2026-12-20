@@ -38,12 +38,12 @@ def test_undated_or_future_observations(observed_at, expected):
     assert result.freshness(CHECKED + timedelta(seconds=2)) == expected
 
 
-def test_phase2_cache_row_keeps_provider_fields_and_retrieval_time():
+def test_existing_cache_row_keeps_provider_fields_and_retrieval_time():
     checked = CHECKED.timestamp()
     observed_at = CHECKED - timedelta(days=90)
     cache = EvidenceCache(clock=lambda: checked + 30)
     try:
-        # A Phase 2 row has the provider payload and cache times, without provenance columns.
+        # Older rows have the provider payload and cache times, without provenance columns.
         cache.db.execute(
             "INSERT INTO evidence VALUES (?, ?, ?, ?, ?, ?)",
             (str(ADDRESS), Provider.ABUSEIPDB, "check:v2:maxAgeInDays=90", checked, checked + 3600,
