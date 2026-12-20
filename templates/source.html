@@ -1,0 +1,21 @@
+{% set enabled = source in configured %}
+<section class="panel" aria-labelledby="source-{{ source.name|lower }}">
+  {{ source_heading(source, 'configured' if enabled else 'missing', 'Configured' if enabled else 'Key required') }}
+  {% if source.name == "ABUSEIPDB" %}
+    <p>Community abuse reports, distinct reporters and the provider’s confidence score over 90 days.</p>
+  {% else %}
+    <p>Security vendors’ classifications, including malicious, suspicious, harmless and undetected counts.</p>
+  {% endif %}
+  {% if enabled %}
+    <details>
+      <summary>How to read findings {{ icon('down') }}</summary>
+      {% if source.name == "ABUSEIPDB" %}
+        <p>Read the score out of 100 alongside the number of reports and the last report date. A count of zero applies only to the selected window.</p>
+      {% else %}
+        <p>Harmless is a scanner’s assessment. Undetected means it gave no opinion. A scanner timeout means it did not finish.</p>
+      {% endif %}
+    </details>
+  {% else %}
+    <p class="key-help">Set <code>{{ source.name }}_API_KEY</code> in <code>.env</code> and restart the app.</p>
+  {% endif %}
+</section>

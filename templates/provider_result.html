@@ -1,15 +1,9 @@
-{% set source_id = "source-" ~ result.provider.name|lower %}
 {% set is_abuseipdb = result.provider.name == "ABUSEIPDB" %}
-<section class="evidence-section" aria-labelledby="{{ source_id }}">
-  <div class="provider-heading">
-    <h3 id="{{ source_id }}">{{ result.provider }}</h3>
-    <p class="lookup-status status-{{ result.status.name|lower }}"><strong>{{ "No reports" if is_abuseipdb and result.status.name == "NO_RECORD" else result.status }}</strong></p>
-  </div>
+<section class="panel" aria-labelledby="source-{{ result.provider.name|lower }}">
+  {{ source_heading(result.provider, result.status.name|lower,
+                    "No reports" if is_abuseipdb and result.status.name == "NO_RECORD" else result.status) }}
   {% if result.status.name != "USABLE" %}
     <p class="provider-detail">{{ result.detail }}</p>
-  {% endif %}
-  {% if result.retrieved_at %}
-    <p class="help">Retrieved at <time datetime="{{ result.retrieved_at.isoformat() }}">{{ result.retrieved_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
   {% endif %}
   {% if result.evidence %}
     {% set evidence = result.evidence %}
@@ -18,5 +12,8 @@
     {% else %}
       {% include "virustotal_evidence.html" %}
     {% endif %}
+  {% endif %}
+  {% if result.retrieved_at %}
+    <p class="retrieved">Retrieved at <time datetime="{{ result.retrieved_at.isoformat() }}">{{ result.retrieved_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
   {% endif %}
 </section>

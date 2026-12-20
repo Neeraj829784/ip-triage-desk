@@ -35,3 +35,23 @@ def test_startup_reads_project_env_and_preserves_exported_values(tmp_path, monke
     assert response.status_code == 200
     assert ('type="submit" disabled' not in response.text) == lookup_enabled
     assert "file-only-key" not in response.text
+
+
+@pytest.mark.parametrize("abuse,vt", [(False, False), (True, False), (False, True), (True, True)])
+def test_source_cards_report_key_presence_without_contacting_providers(monkeypatch, abuse, vt):
+    if abuse:
+        monkeypatch.setenv("ABUSEIPDB_API_KEY", "private-abuse-value")
+    if vt:
+        monkeypatch.setenv("VIRUSTOTAL_API_KEY", "private-vt-value")
+    with entrypoint.app.test_client() as client:
+        page = client.get("/").text
+
+    assert f"{int(abuse) + int(vt)} of 2 configured" in page
+    assert "private-abuse-value" not in page and "private-vt-value" not in page
+    assert ("VirusTotal may scan queried addresses" in page) == vt
+    for source, enabled in [("abuseipdb", abuse), ("virustotal", vt)]:
+        card = page.split(f'id="source-{source}"', 1)[1].split("</section>", 1)[0]
+        assert ("<strong>Configured</strong>" in card) == enabled
+        assert ("<strong>Key required</strong>" in card) != enabled
+        assert (f"{source.upper()}_API_KEY" in card) != enabled
+        assert "Evidence available" not in card

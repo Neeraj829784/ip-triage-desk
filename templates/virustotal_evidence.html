@@ -1,21 +1,18 @@
-<dl class="evidence">
-  {% for label, value in [
+<dl class="metrics scanners">
+  {% for label, count in [
     ("Malicious", evidence.malicious),
     ("Suspicious", evidence.suspicious),
     ("Harmless", evidence.harmless),
-    ("Undetected", evidence.undetected),
-    ("Scanner timeouts", evidence.scanner_timeouts),
-    ("Last analysis", evidence.last_analysis_at.strftime('%Y-%m-%d %H:%M UTC') if evidence.last_analysis_at else none),
-    ("Country code", evidence.country),
-    ("AS number", evidence.asn),
-    ("AS owner", evidence.as_owner)
+    ("Undetected", evidence.undetected)
   ] %}
-    {% if value is not none %}
-      <div>
-        <dt>{{ label }}</dt>
-        <dd>{{ value }}</dd>
-      </div>
-    {% endif %}
+    <div{% if count %} class="{{ label|lower }}"{% endif %}><dt>{{ label }}</dt><dd>{{ count }}</dd></div>
   {% endfor %}
 </dl>
-<p class="help">Undetected means the scanner gave no opinion.</p>
+<p class="context">Undetected means the scanner gave no opinion.</p>
+{{ fields([
+  ("Last analysis", evidence.last_analysis_at.strftime('%Y-%m-%d %H:%M UTC') if evidence.last_analysis_at else none),
+  ("Country code", evidence.country),
+  ("AS number", evidence.asn),
+  ("AS owner", evidence.as_owner),
+  ("Scanner timeouts", evidence.scanner_timeouts)
+]) }}

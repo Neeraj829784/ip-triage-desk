@@ -1,88 +1,103 @@
+{% from "components.html" import icon, source_heading, fields %}
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>IP Triage Desk</title>
+    <link rel="icon" href="{{ url_for('static', filename='mark.svg') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='desk.css') }}">
     <script defer src="{{ url_for('static', filename='desk.js') }}"></script>
   </head>
   <body>
-    <main class="desk">
-      <header class="desk-header">
-        <div class="identity">
-          <span class="desk-mark" aria-hidden="true"></span>
-          <div>
-            <h1>IP Triage Desk</h1>
-            <p>Single-address reputation review</p>
+    <header class="masthead">
+      <div class="wrap bar">
+        <h1><img src="{{ url_for('static', filename='mark.svg') }}" width="34" height="38" alt="">IP Triage Desk</h1>
+        <span class="workspace">Local workspace</span>
+        <button class="guide-button" hidden aria-haspopup="dialog" aria-controls="guide">{{ icon('book') }}<span>Lookup guide</span></button>
+        <dialog id="guide" aria-labelledby="guide-title">
+          <div class="bar">
+            <h2 id="guide-title">Lookup guide</h2>
+            <button aria-label="Close guide">{{ icon('close') }}</button>
           </div>
-        </div>
-        {% if lookup_enabled %}
-          <a class="button secondary" href="{{ url_for('index') }}">Clear</a>
-        {% endif %}
-      </header>
-
-      <div class="dashboard">
-        <div>
-          <section class="panel lookup-controls" aria-labelledby="lookup-title">
-            <h2 id="lookup-title" class="section-label">IP lookup</h2>
-            <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking IP reputation…">
-              <label for="ip">Public IPv4 address</label>
-              <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false"
-                     value="{{ address or '' }}"
-                     aria-describedby="ip-help{% if virustotal_enabled %} virustotal-disclosure{% endif %}{% if error %} ip-error{% endif %}{% if not lookup_enabled %} lookup-setup{% endif %}"
-                     {% if not lookup_enabled %}disabled{% endif %}
-                     {% if error %}aria-invalid="true"{% endif %}>
-              <p id="ip-help" class="help">Dots and [.] are accepted.{% if lookup_enabled %} Analyze sends the normalized address to <strong>{{ destination }}</strong>.{% endif %}</p>
-              {% if virustotal_enabled %}
-                <p id="virustotal-disclosure" class="setup-note">VirusTotal may scan queried addresses and add them to its community dataset. Use only public addresses approved for sharing.</p>
-              {% endif %}
-              {% if error %}
-                <p id="ip-error" class="error" role="alert" data-prior-output><strong>Skipped.</strong> {{ error }}</p>
-              {% endif %}
-              <button class="button primary" type="submit"{% if not lookup_enabled %} disabled{% endif %}>Analyze</button>
-            </form>
-            {% if not lookup_enabled %}
-              <p id="lookup-setup" class="setup-note">Set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project's <code>.env</code> file and restart the app.</p>
-            {% endif %}
-          </section>
-        </div>
-
-        <div class="result-column">
-          <p id="lookup-progress" class="progress" role="status"></p>
-          <section class="panel results" aria-labelledby="result-title" data-prior-output>
-            <header class="result-heading">
-              {% if results %}
-                <h2 id="result-title" tabindex="-1" data-result-focus>Lookup result</h2>
-              {% else %}
-                <h2 id="result-title">Results</h2>
-              {% endif %}
-            </header>
-
-            {% if results %}
-              <div class="result-hero">
-                <p class="address"><code>{{ address }}</code></p>
-                <p class="checked-at">Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
-              </div>
-              <div class="provider-results">
-                {% for result in results %}
-                  {% include "provider_result.html" %}
-                {% endfor %}
-              </div>
-            {% else %}
-              <div class="result-hero empty-state">
-                {% if lookup_enabled %}
-                  <p class="empty-title">Ready for a lookup</p>
-                  <p>Analyze a public IPv4 address to see reputation findings from your configured providers.</p>
-                {% else %}
-                  <p class="empty-title">Provider key required</p>
-                  <p>Results will appear here after the provider is configured and an address is checked.</p>
-                {% endif %}
-              </div>
-            {% endif %}
-          </section>
-        </div>
+          <h3>Choose an address</h3>
+          <p>Use one public IPv4 address approved for sharing. Dots and <code>[.]</code> are accepted. Private and invalid addresses are skipped locally.</p>
+          <h3>Check the sources</h3>
+          <p>Configured means a key is present. Each provider checks its key when you submit. To add one, set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project’s <code>.env</code> file and restart the app.</p>
+          <h3>Compare the findings</h3>
+          <p>AbuseIPDB measures community reports. VirusTotal counts scanner classifications. Compare the dates and counts separately. A missing response leaves a gap, even when another source shows zero detections.</p>
+        </dialog>
       </div>
+    </header>
+
+    <main class="wrap{% if results %} has-results{% endif %}">
+      <section class="lookup" aria-labelledby="lookup-title">
+        {% if not results %}
+          <p class="eyebrow">{{ icon('pulse') }} Threat intelligence</p>
+        {% endif %}
+        <h2 id="lookup-title">IP reputation lookup</h2>
+        {% if not results %}
+          <p class="intro">Compare abuse reports and scanner findings for one IP.</p>
+        {% endif %}
+        <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking IP reputation…">
+          <div class="query">
+            <label for="ip">{{ icon('search') }}<span class="sr-only">Public IPv4 address</span></label>
+            <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false" autocapitalize="none"
+                   placeholder="Enter a public IPv4 address" value="{{ address or '' }}"
+                   aria-describedby="ip-help{% if virustotal_enabled %} virustotal-disclosure{% endif %}{% if error %} ip-error{% endif %}{% if not lookup_enabled %} lookup-setup{% endif %}"
+                   {% if not lookup_enabled %}disabled{% endif %}
+                   {% if error %}aria-invalid="true"{% endif %}>
+            {% if lookup_enabled %}
+              <kbd hidden aria-hidden="true">/</kbd>
+              <a class="clear" href="{{ url_for('index') }}" aria-label="Clear" title="Clear">{{ icon('close') }}</a>
+            {% endif %}
+            <button class="primary" type="submit"{% if not lookup_enabled %} disabled{% endif %}>Analyze {{ icon('arrow') }}</button>
+          </div>
+          {% if error %}
+            <p id="ip-error" class="error" role="alert" data-prior-output><strong>Skipped.</strong> {{ error }}</p>
+          {% endif %}
+          <div class="notice">
+            {{ icon('lock') }}
+            <div>
+              <p id="ip-help">{% if lookup_enabled %}Analyze sends the normalized address to <strong>{{ destination }}</strong>. {% endif %}Dots and <code>[.]</code> are accepted.</p>
+              {% if virustotal_enabled %}
+                <p id="virustotal-disclosure">VirusTotal may scan queried addresses and add them to its community dataset. Only share approved addresses.</p>
+              {% endif %}
+              {% if not lookup_enabled %}
+                <p id="lookup-setup"><strong>Provider key required.</strong> Set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project's <code>.env</code> file and restart the app.</p>
+              {% endif %}
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <p id="lookup-progress" role="status"></p>
+      <section aria-labelledby="result-title" data-prior-output>
+        <div class="section-heading">
+          {% if results %}
+            <h2 id="result-title" tabindex="-1" data-result-focus>
+              <span class="sr-only">Lookup result for </span><code>{{ address }}</code>
+            </h2>
+            <button id="copy" hidden aria-label="Copy IP address" title="Copy IP address">{{ icon('copy') }}</button>
+            <span id="copy-status" role="status"></span>
+            <p class="checked">{{ icon('clock') }} Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+          {% else %}
+            <h2 id="result-title">{{ icon('layers') }} Intelligence sources</h2>
+            <p class="summary">{{ configured|length }} of {{ providers|length }} configured</p>
+          {% endif %}
+        </div>
+        <div class="sources">
+          {% if results %}
+            {% for result in results %}
+              {% include "provider_result.html" %}
+            {% endfor %}
+          {% else %}
+            {% for source in providers %}
+              {% include "source.html" %}
+            {% endfor %}
+          {% endif %}
+        </div>
+      </section>
     </main>
   </body>
 </html>

@@ -53,7 +53,11 @@ Both HTTPS requests use a 3-second connection timeout and a 5-second read timeou
 
 VirusTotal checks use a local rolling limit of four attempts per minute and 500 every 24 hours. The limit applies across requests in the running process and resets at restart. A provider rate-limit response pauses VirusTotal lookups using its retry interval when available, or one minute otherwise. The provider enforces its account quota across all clients.
 
-Use Tab to navigate and Enter to submit. A new lookup hides the previous result while the request is pending. **Clear** empties the form and result.
+The source cards show which keys are configured. A saved key can still be rejected during a lookup. Expand **How to read findings** for the meaning of each source’s measurements.
+
+Use Tab to navigate and Enter to submit. With JavaScript enabled, press `/` outside the input to focus it. The **Lookup guide** explains sharing and evidence gaps. A new lookup hides the previous result while the request is pending. Use **Clear** (×) to empty the form and result. Where clipboard access is available, **Copy IP address** copies the normalized address beside the reports even if you have started entering a different address.
+
+The reports appear side by side on wider screens and stack on phones. Read the lookup status first, then the counts and the observation date. The map on the start page is decorative. The app does not geolocate submitted addresses.
 
 ## Troubleshoot
 

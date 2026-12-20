@@ -42,6 +42,8 @@ def render_desk(**context):
     providers = [provider for provider, key in provider_keys().items() if key]
     return render_template(
         "index.html",
+        providers=Provider,
+        configured=providers,
         lookup_enabled=bool(providers),
         destination=" and ".join(providers),
         virustotal_enabled=Provider.VIRUSTOTAL in providers,
