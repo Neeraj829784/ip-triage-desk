@@ -158,6 +158,10 @@ if (batch && batch.dataset.finished === "no") {
         const replacement = page.getElementById(cell.id);
         if (!cell.isEqualNode(replacement)) cell.replaceWith(replacement);
       }
+      for (const assessment of table.querySelectorAll(".evidence-quality")) {
+        const replacement = page.getElementById(assessment.id);
+        if (!assessment.isEqualNode(replacement)) assessment.replaceWith(replacement);
+      }
       updateTable();
       const coverage = document.querySelector("#batch-coverage");
       const nextCoverage = page.querySelector("#batch-coverage");

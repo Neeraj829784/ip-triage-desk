@@ -82,6 +82,17 @@
                 <span class="copy-status" role="status"></span>
                 <p class="checked">{{ icon('clock') }} Started <time datetime="{{ started.isoformat() }}">{{ started.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
               </div>
+              {% set assessment = evidence_quality[address] %}
+              <section class="panel evidence-quality" id="assessment-{{ number }}" aria-labelledby="quality-{{ number }} report-{{ number }}">
+                <h3 id="quality-{{ number }}">Evidence quality · {{ assessment.rating }}</h3>
+                <p>{{ assessment.usable_sources }} of {{ assessment.expected_sources }} providers returned usable findings.</p>
+                <p>{{ assessment.agreement }}</p>
+                <ul>
+                  {% for result in results %}
+                    <li data-outcome="{{ result.status.name }}"><strong>{{ result.provider }}</strong> · {{ assessment.freshness.get(result.provider) or outcome(result.provider, result.status) }}</li>
+                  {% endfor %}
+                </ul>
+              </section>
               <div class="sources">
                 {% for result in results %}
                   {% include "provider_result.html" %}

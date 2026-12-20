@@ -7,6 +7,7 @@ from waitress import serve
 
 from batch_csv import export_csv
 from evidence_cache import EvidenceCache
+from evidence_quality import assess_evidence
 from lookup_result import LookupStatus, Provider
 from provider_coverage import coverage_counts
 from scheduler import QueueFull, Scheduler
@@ -96,6 +97,10 @@ def batch_report(batch_id):
     if polling and request.args.get("since", type=int) == snapshot["revision"]:
         return "", 204
     snapshot["coverage"] = coverage_counts(snapshot["reports"])
+    snapshot["evidence_quality"] = {
+        address: assess_evidence(results, snapshot["started"])
+        for address, results in snapshot["reports"].items()
+    }
     snapshot["statuses"] = LookupStatus
     if polling:
         return render_template("reports.html", **snapshot)

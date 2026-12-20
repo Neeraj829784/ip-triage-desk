@@ -71,7 +71,11 @@ The browser checks for changes about once a second. **Refresh progress** works w
 
 The results table shows the normalized addresses, provider outcomes and the approximate age of each cached finding when the batch started. Search by a complete or partial IPv4 address and filter each provider independently. Use **Sort by** to order by AbuseIPDB confidence, AbuseIPDB reports or VirusTotal malicious counts. Sorts put the largest measurements first, then missing values, and use the original input order for ties. The coverage summary always describes the entire batch.
 
-Expand **Findings for** an address to read its provider details. Automatic updates preserve the search, filters, sort and open findings. With JavaScript disabled, the table stays in input order and the **Refresh progress** link updates the results.
+Expand **Findings for** an address to see its evidence quality alongside the provider panels. Automatic updates preserve the search, filters, sort and open findings. With JavaScript disabled, the table stays in input order and the **Refresh progress** link updates the results.
+
+The assessment counts each provider once. **Insufficient** means neither provider returned a usable finding. **Limited** means only one provider contributed, timing leaves a gap, or the providers’ warning signals differ. **Corroborated** requires two timely findings with consistent signals.
+
+The desk treats an AbuseIPDB confidence score of 50 or higher as a warning and any malicious or suspicious VirusTotal detection as a warning. Lower-confidence abuse reports and harmless-only scanner opinions can support lower concern together. The original reports and scanner counts stay visible so the analyst can weigh them. A timeout, empty response or exhausted quota contributes no evidence.
 
 ## Download batch CSV
 
