@@ -21,7 +21,7 @@
             <button aria-label="Close guide">{{ icon('close') }}</button>
           </div>
           <h3>Choose an address</h3>
-          <p>Use one public IPv4 address approved for sharing. Dots and <code>[.]</code> are accepted. Private and invalid addresses are skipped locally.</p>
+          <p>Use up to 25 public IPv4 addresses approved for sharing. Separate them with commas or new lines. Dots and <code>[.]</code> are accepted. Private and invalid addresses are skipped locally.</p>
           <h3>Check the sources</h3>
           <p>Configured means a key is present. Each provider checks its key when you submit. To add one, set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project’s <code>.env</code> file and restart the app.</p>
           <h3>Compare the findings</h3>
@@ -30,23 +30,23 @@
       </div>
     </header>
 
-    <main class="wrap{% if results %} has-results{% endif %}">
+    <main class="wrap{% if reports %} has-results{% endif %}">
       <section class="lookup" aria-labelledby="lookup-title">
-        {% if not results %}
+        {% if not reports %}
           <p class="eyebrow">{{ icon('pulse') }} Threat intelligence</p>
         {% endif %}
         <h2 id="lookup-title">IP reputation lookup</h2>
-        {% if not results %}
-          <p class="intro">Compare abuse reports and scanner findings for one IP.</p>
+        {% if not reports %}
+          <p class="intro">Compare abuse reports and scanner findings for up to 25 IPs.</p>
         {% endif %}
         <form action="{{ url_for('lookup') }}" method="post" data-submit-message="Checking IP reputation…">
           <div class="query">
-            <label for="ip">{{ icon('search') }}<span class="sr-only">Public IPv4 address</span></label>
-            <input id="ip" name="ip" type="text" autocomplete="off" spellcheck="false" autocapitalize="none"
-                   placeholder="Enter a public IPv4 address" value="{{ address or '' }}"
+            <label for="ip">{{ icon('search') }}<span class="sr-only">Public IPv4 addresses</span></label>
+            <textarea id="ip" name="ip" rows="2" autocomplete="off" spellcheck="false" autocapitalize="none"
+                   placeholder="Enter up to 25 public IPv4 addresses"
                    aria-describedby="ip-help{% if virustotal_enabled %} virustotal-disclosure{% endif %}{% if error %} ip-error{% endif %}{% if not lookup_enabled %} lookup-setup{% endif %}"
                    {% if not lookup_enabled %}disabled{% endif %}
-                   {% if error %}aria-invalid="true"{% endif %}>
+                   {% if error %}aria-invalid="true"{% endif %}>{% if reports %}{{ reports|join(", ") }}{% endif %}</textarea>
             {% if lookup_enabled %}
               <kbd hidden aria-hidden="true">/</kbd>
               <a class="clear" href="{{ url_for('index') }}" aria-label="Clear" title="Clear">{{ icon('close') }}</a>
@@ -59,7 +59,7 @@
           <div class="notice">
             {{ icon('lock') }}
             <div>
-              <p id="ip-help">{% if lookup_enabled %}Analyze sends the normalized address to <strong>{{ destination }}</strong>. {% endif %}Dots and <code>[.]</code> are accepted.</p>
+              <p id="ip-help">Separate entries with commas or new lines. Dots and <code>[.]</code> are accepted. {% if lookup_enabled %}Analyze sends each unique public address to <strong>{{ destination }}</strong>.{% endif %}</p>
               {% if virustotal_enabled %}
                 <p id="virustotal-disclosure">VirusTotal may scan queried addresses and add them to its community dataset. Only share approved addresses.</p>
               {% endif %}
@@ -72,32 +72,29 @@
       </section>
 
       <p id="lookup-progress" role="status"></p>
-      <section aria-labelledby="result-title" data-prior-output>
-        <div class="section-heading">
-          {% if results %}
-            <h2 id="result-title" tabindex="-1" data-result-focus>
-              <span class="sr-only">Lookup result for </span><code>{{ address }}</code>
-            </h2>
-            <button id="copy" hidden aria-label="Copy IP address" title="Copy IP address">{{ icon('copy') }}</button>
-            <span id="copy-status" role="status"></span>
-            <p class="checked">{{ icon('clock') }} Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
-          {% else %}
-            <h2 id="result-title">{{ icon('layers') }} Intelligence sources</h2>
-            <p class="summary">{{ configured|length }} of {{ providers|length }} configured</p>
-          {% endif %}
-        </div>
-        <div class="sources">
-          {% if results %}
-            {% for result in results %}
-              {% include "provider_result.html" %}
+      <div data-prior-output>
+        {% if notes %}
+          <section class="notes" aria-labelledby="notes-title">
+            <h2 id="notes-title">Skipped entries</h2>
+            {% for note in notes %}
+              <p>Entry {{ note.position }} · <code><bdi>{{ note.value }}</bdi></code> — {{ note.reason }}</p>
             {% endfor %}
-          {% else %}
+          </section>
+        {% endif %}
+        {% if reports %}
+          {% include "reports.html" %}
+        {% else %}
+          <div class="section-heading">
+            <h2 class="result-title">{{ icon('layers') }} Intelligence sources</h2>
+            <p class="summary">{{ configured|length }} of {{ providers|length }} configured</p>
+          </div>
+          <div class="sources">
             {% for source in providers %}
               {% include "source.html" %}
             {% endfor %}
-          {% endif %}
-        </div>
-      </section>
+          </div>
+        {% endif %}
+      </div>
     </main>
   </body>
 </html>

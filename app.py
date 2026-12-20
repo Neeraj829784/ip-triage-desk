@@ -8,7 +8,7 @@ from waitress import serve
 
 from abuseipdb import check_address as check_abuseipdb
 from lookup_result import Provider
-from validation import InvalidAddress, validate_address
+from validation import InvalidAddress, validate_batch
 from virustotal import check_address as check_virustotal
 
 MAX_REQUEST_BYTES = 4096
@@ -68,19 +68,24 @@ def lookup():
 
     submitted = request.form.getlist("ip")
     if len(submitted) > 1:
-        return render_desk(error="Enter one IPv4 address at a time."), 400
+        return render_desk(error="Submit a single address field."), 400
 
     try:
-        address = validate_address(submitted[0] if submitted else "")
+        batch = validate_batch(submitted[0] if submitted else "")
     except InvalidAddress as error:
         return render_desk(error=str(error)), 400
 
+    if not batch.addresses:
+        return render_desk(error="No public IPv4 addresses to check.", notes=batch.notes), 400
+
     keys = provider_keys()
-    results = (
-        check_abuseipdb(address, keys[Provider.ABUSEIPDB]),
-        check_virustotal(address, keys[Provider.VIRUSTOTAL]),
-    )
-    return render_desk(address=address, results=results, checked_at=datetime.now(UTC))
+    reports = {}
+    for address in batch.addresses:
+        reports[address] = (
+            check_abuseipdb(address, keys[Provider.ABUSEIPDB]),
+            check_virustotal(address, keys[Provider.VIRUSTOTAL]),
+        )
+    return render_desk(reports=reports, notes=batch.notes, checked_at=datetime.now(UTC))
 
 
 def main():

@@ -1,0 +1,18 @@
+{% for address, results in reports.items() %}
+  {% set number = loop.index %}
+  <section aria-labelledby="report-{{ number }}">
+    <div class="section-heading">
+      <h2 class="result-title" id="report-{{ number }}" tabindex="-1"{% if loop.first %} data-result-focus{% endif %}>
+        <span class="sr-only">Lookup result for </span><code>{{ address }}</code>
+      </h2>
+      <button class="copy" hidden aria-label="Copy {{ address }}" title="Copy IP address">{{ icon('copy') }}</button>
+      <span class="copy-status" role="status"></span>
+      <p class="checked">{{ icon('clock') }} Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+    </div>
+    <div class="sources">
+      {% for result in results %}
+        {% include "provider_result.html" %}
+      {% endfor %}
+    </div>
+  </section>
+{% endfor %}

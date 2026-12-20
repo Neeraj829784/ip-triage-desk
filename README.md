@@ -1,6 +1,6 @@
 # IP Triage Desk
 
-IP Triage Desk is a local Flask application for reviewing public IPv4 reputation evidence. Enter one address to compare AbuseIPDB reports with VirusTotal scanner counts. Each provider keeps its own findings, timestamps and lookup status.
+IP Triage Desk is a local Flask application for reviewing public IPv4 reputation evidence. Enter up to 25 addresses to compare AbuseIPDB reports with VirusTotal scanner counts. Each provider keeps its own findings, timestamps and lookup status.
 
 ## Run locally on Ubuntu
 
@@ -40,9 +40,9 @@ curl --fail --include http://127.0.0.1:5000/
 
 To confirm the listening address, run `ss -ltnp 'sport = :5000'` and look for `127.0.0.1:5000` in the local address column.
 
-## Check one address
+## Check public addresses
 
-The form accepts ordinary dots and defanged `[.]` separators. Validation runs locally before any provider request. Analyze sends the normalized address to each provider named on the form.
+Separate entries with commas or new lines. Empty entries are ignored. More than 25 nonempty entries rejects the entire request before any lookup. Invalid entries and duplicates are listed by position. Valid addresses keep their first-seen order. The form accepts ordinary dots and defanged `[.]` separators. Validation runs locally before any provider request. Analyze sends the normalized address to each provider named on the form.
 
 - **AbuseIPDB** receives the address, a 90-day report window and a server-side key header. The dashboard shows the provider's confidence score, report and reporter counts, last report date and available network details. [AbuseIPDB CHECK reference](https://docs.abuseipdb.com/api/v2#check-endpoint)
 - **VirusTotal** receives the address and a server-side key header at its IP report endpoint. The dashboard keeps malicious, suspicious, harmless, undetected and available scanner timeout counts separate. It shows the last analysis time when supplied. **Undetected** means the scanner offered no opinion. [VirusTotal IP report](https://docs.virustotal.com/reference/ip-info) · [IP report fields](https://docs.virustotal.com/reference/ip-object)
@@ -55,7 +55,7 @@ VirusTotal checks use a local rolling limit of four attempts per minute and 500 
 
 The source cards show which keys are configured. A saved key can still be rejected during a lookup. Expand **How to read findings** for the meaning of each source’s measurements.
 
-Use Tab to navigate and Enter to submit. With JavaScript enabled, press `/` outside the input to focus it. The **Lookup guide** explains sharing and evidence gaps. A new lookup hides the previous result while the request is pending. Use **Clear** (×) to empty the form and result. Where clipboard access is available, **Copy IP address** copies the normalized address beside the reports even if you have started entering a different address.
+Use Tab to navigate, Enter for a new line and Analyze to submit. Ctrl+Enter or Command+Enter also submits with JavaScript. With JavaScript enabled, press `/` outside the input to focus it. The **Lookup guide** explains sharing and evidence gaps. A new lookup hides the previous result while the request is pending. Use **Clear** (×) to empty the form and result. Where clipboard access is available, **Copy IP address** copies the normalized address beside the reports even if you have started entering a different address.
 
 The reports appear side by side on wider screens and stack on phones. Read the lookup status first, then the counts and the observation date. The map on the start page is decorative. The app does not geolocate submitted addresses.
 

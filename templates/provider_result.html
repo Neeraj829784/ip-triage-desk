@@ -1,7 +1,7 @@
 {% set is_abuseipdb = result.provider.name == "ABUSEIPDB" %}
-<section class="panel" aria-labelledby="source-{{ result.provider.name|lower }}">
+<section class="panel" aria-labelledby="report-{{ number }} source-{{ result.provider.name|lower }}-{{ number }}">
   {{ source_heading(result.provider, result.status.name|lower,
-                    "No reports" if is_abuseipdb and result.status.name == "NO_RECORD" else result.status) }}
+                    "No reports" if is_abuseipdb and result.status.name == "NO_RECORD" else result.status, "-" ~ number) }}
   {% if result.status.name != "USABLE" %}
     <p class="provider-detail">{{ result.detail }}</p>
   {% endif %}

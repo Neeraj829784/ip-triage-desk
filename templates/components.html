@@ -18,10 +18,10 @@
   </svg>
 {%- endmacro %}
 
-{% macro source_heading(provider, status, label) %}
+{% macro source_heading(provider, status, label, suffix="") %}
   <header class="provider-heading">
     <span class="source-icon {{ provider.name|lower }}">{{ icon('shield' if provider.name == 'ABUSEIPDB' else 'scanner') }}</span>
-    <h3 id="source-{{ provider.name|lower }}">{{ provider }}</h3>
+    <h3 id="source-{{ provider.name|lower }}{{ suffix }}">{{ provider }}</h3>
     <p class="lookup-status status-{{ status }}"><strong>{{ label }}</strong></p>
   </header>
 {% endmacro %}

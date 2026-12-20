@@ -21,8 +21,6 @@ def test_normalizes_to_one_ipv4_address(value):
         ("abc", "Enter four decimal octets"),
         ("8.8.8.8/32", "Enter four decimal octets"),
         ("008.8.8.8", "Enter four decimal octets"),
-        ("8.8.8.8,1.1.1.1", "Enter one IPv4 address at a time."),
-        ("8.8.8.8\n1.1.1.1", "Enter one IPv4 address at a time."),
         ("2001:db8::1", "IPv6 is unsupported."),
         ("::ffff:8.8.8.8", "IPv6 is unsupported."),
         ("10[.]0[.]0[.]5", "Use a public unicast IPv4 address."),
@@ -54,4 +52,4 @@ def test_rejects_repeated_form_fields():
         response = client.post("/lookup", data=MultiDict([("ip", "8.8.8.8"), ("ip", "1.1.1.1")]))
 
     assert response.status_code == 400
-    assert "Enter one IPv4 address at a time." in response.text
+    assert "Submit a single address field." in response.text

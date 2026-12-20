@@ -111,7 +111,7 @@ def test_dashboard_enables_only_the_real_lookup(provider):
     assert response.status_code == 200
     assert "IP reputation lookup" in response.text
     assert "1 of 2 configured" in response.text
-    assert "Analyze sends the normalized address to <strong>AbuseIPDB</strong>" in response.text
+    assert "Analyze sends each unique public address to <strong>AbuseIPDB</strong>" in response.text
     assert "VirusTotal may scan" not in response.text
     assert 'type="submit">Analyze' in response.text
     assert response.text.count("<form ") == 1

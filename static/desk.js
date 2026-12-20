@@ -50,10 +50,17 @@ if (shortcut) {
   });
 }
 
-const copyButton = document.querySelector("#copy");
-if (copyButton && navigator.clipboard) {
-  const message = document.querySelector("#copy-status");
-  const address = document.querySelector("#result-title code").textContent;
+input.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+    event.preventDefault();
+    form.requestSubmit();
+  }
+});
+
+for (const copyButton of document.querySelectorAll(".copy")) {
+  if (!navigator.clipboard) break;
+  const message = copyButton.parentElement.querySelector(".copy-status");
+  const address = copyButton.parentElement.querySelector("code").textContent;
   let clearMessage;
   copyButton.hidden = false;
   copyButton.addEventListener("click", async () => {

@@ -42,7 +42,7 @@ def test_virustotal_only_uses_real_lookup_form_and_preserves_provider_counts(pro
         response = client.post("/lookup", data={"ip": " 8[.]8[.]8[.]8 "})
 
     assert landing.status_code == 200
-    assert "Analyze sends the normalized address to <strong>VirusTotal</strong>" in landing.text
+    assert "Analyze sends each unique public address to <strong>VirusTotal</strong>" in landing.text
     assert "VirusTotal may scan queried addresses" in landing.text
     assert 'type="submit" disabled' not in landing.text
     assert response.status_code == 200
