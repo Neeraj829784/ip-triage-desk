@@ -14,6 +14,6 @@
     {% endif %}
   {% endif %}
   {% if result.retrieved_at %}
-    <p class="retrieved">Retrieved at <time datetime="{{ result.retrieved_at.isoformat() }}">{{ result.retrieved_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+    <p class="retrieved">{% if result.cached %}<strong>Cached</strong> · {% endif %}Retrieved at <time datetime="{{ result.retrieved_at.isoformat() }}">{{ result.retrieved_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
   {% endif %}
 </section>

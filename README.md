@@ -42,7 +42,7 @@ To confirm the listening address, run `ss -ltnp 'sport = :5000'` and look for `1
 
 ## Check public addresses
 
-Separate entries with commas or new lines. Empty entries are ignored. More than 25 nonempty entries rejects the entire request before any lookup. Invalid entries and duplicates are listed by position. Valid addresses keep their first-seen order. The form accepts ordinary dots and defanged `[.]` separators. Validation runs locally before any provider request. Analyze sends the normalized address to each provider named on the form.
+Separate entries with commas or new lines. Empty entries are ignored. The app rejects more than 25 nonempty entries before any lookup. Invalid entries and duplicates are listed by position. Valid addresses keep their first-seen order. The form accepts ordinary dots and defanged `[.]` separators. Validation runs locally before any provider request. Analyze sends each normalized address to the providers named on the form when a fresh result is unavailable.
 
 - **AbuseIPDB** receives the address, a 90-day report window and a server-side key header. The dashboard shows the provider's confidence score, report and reporter counts, last report date and available network details. [AbuseIPDB CHECK reference](https://docs.abuseipdb.com/api/v2#check-endpoint)
 - **VirusTotal** receives the address and a server-side key header at its IP report endpoint. The dashboard keeps malicious, suspicious, harmless, undetected and available scanner timeout counts separate. It shows the last analysis time when supplied. **Undetected** means the scanner offered no opinion. [VirusTotal IP report](https://docs.virustotal.com/reference/ip-info) · [IP report fields](https://docs.virustotal.com/reference/ip-object)
@@ -58,6 +58,12 @@ The source cards show which keys are configured. A saved key can still be reject
 Use Tab to navigate, Enter for a new line and Analyze to submit. Ctrl+Enter or Command+Enter also submits with JavaScript. With JavaScript enabled, press `/` outside the input to focus it. The **Lookup guide** explains sharing and evidence gaps. A new lookup hides the previous result while the request is pending. Use **Clear** (×) to empty the form and result. Where clipboard access is available, **Copy IP address** copies the normalized address beside the reports even if you have started entering a different address.
 
 The reports appear side by side on wider screens and stack on phones. Read the lookup status first, then the counts and the observation date. The map on the start page is decorative. The app does not geolocate submitted addresses.
+
+## Local cache
+
+SQLite keeps usable findings in memory for one hour by default. Set `CACHE_TTL_SECONDS` in `.env` to a whole number from 0 through 86400 and restart. Zero disables reuse. The key combines the normalized address, source and request parameters, including the AbuseIPDB reporting window. A **Cached** label preserves the original UTC retrieval time. No reports, no record, no opinions and errors always require a fresh check. Expired rows are removed on the next cache read. Stopping the server clears the database.
+
+Reviewed on 2026-12-20, [AbuseIPDB terms, section 9](https://www.abuseipdb.com/legal), [VirusTotal terms](https://www.virustotal.com/gui/terms-of-service) and [Public API restrictions](https://docs.virustotal.com/reference/public-vs-premium-api) do not establish a general right to archive or redistribute reports. This local tool keeps normalized fields in process memory and writes no provider results to disk. The hour is an application freshness choice. Use only within your account permissions and disable caching if required.
 
 ## Troubleshoot
 

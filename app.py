@@ -6,13 +6,14 @@ from dotenv import load_dotenv
 from flask import Flask, abort, render_template, request
 from waitress import serve
 
-from abuseipdb import check_address as check_abuseipdb
+from enrichment import find_evidence
+from evidence_cache import EvidenceCache
 from lookup_result import Provider
 from validation import InvalidAddress, validate_batch
-from virustotal import check_address as check_virustotal
 
 MAX_REQUEST_BYTES = 4096
 app = Flask(__name__)
+app.extensions["evidence_cache"] = EvidenceCache()
 app.config.update(
     TRUSTED_HOSTS=["127.0.0.1", "localhost"],
     MAX_CONTENT_LENGTH=MAX_REQUEST_BYTES,
@@ -81,15 +82,17 @@ def lookup():
     keys = provider_keys()
     reports = {}
     for address in batch.addresses:
-        reports[address] = (
-            check_abuseipdb(address, keys[Provider.ABUSEIPDB]),
-            check_virustotal(address, keys[Provider.VIRUSTOTAL]),
+        reports[address] = tuple(
+            find_evidence(address, source, key, app.extensions["evidence_cache"])
+            for source, key in keys.items()
         )
     return render_desk(reports=reports, notes=batch.notes, checked_at=datetime.now(UTC))
 
 
 def main():
     load_dotenv(Path(__file__).resolve().with_name(".env"), override=False, interpolate=False)
+    ttl = int(getenv("CACHE_TTL_SECONDS", "3600"))
+    app.extensions["evidence_cache"] = EvidenceCache(ttl)
     serve(app, host="127.0.0.1", port=5000, max_request_body_size=MAX_REQUEST_BYTES)
 
 

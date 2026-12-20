@@ -169,6 +169,7 @@ def test_virustotal_waits_after_upstream_rate_limit(provider, monkeypatch):
 
 
 def test_local_quota_reserves_no_more_than_four_calls_in_a_minute(provider, monkeypatch):
+    app.extensions["evidence_cache"].ttl = 0
     monkeypatch.setattr(virustotal, "monotonic", lambda: 100.0)
     with app.test_client() as client:
         for _ in range(4):

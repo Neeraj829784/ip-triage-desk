@@ -59,7 +59,7 @@
           <div class="notice">
             {{ icon('lock') }}
             <div>
-              <p id="ip-help">Separate entries with commas or new lines. Dots and <code>[.]</code> are accepted. {% if lookup_enabled %}Analyze sends each unique public address to <strong>{{ destination }}</strong>.{% endif %}</p>
+              <p id="ip-help">Separate entries with commas or new lines. Dots and <code>[.]</code> are accepted. {% if lookup_enabled %}Analyze sends each unique public address to <strong>{{ destination }}</strong> unless a fresh cached result is available.{% endif %}</p>
               {% if virustotal_enabled %}
                 <p id="virustotal-disclosure">VirusTotal may scan queried addresses and add them to its community dataset. Only share approved addresses.</p>
               {% endif %}

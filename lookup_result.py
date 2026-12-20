@@ -30,3 +30,4 @@ class LookupResult[Evidence]:
     detail: str
     evidence: Evidence | None = None
     retrieved_at: datetime | None = None
+    cached: bool = False
