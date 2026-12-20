@@ -21,7 +21,7 @@
             <button aria-label="Close guide">{{ icon('close') }}</button>
           </div>
           <h3>Choose an address</h3>
-          <p>Use up to 25 public IPv4 addresses approved for sharing. Separate them with commas or new lines. Dots and <code>[.]</code> are accepted. Private and invalid addresses are skipped locally.</p>
+          <p>Use up to 25 public IPv4 addresses approved for sharing. Separate them with commas or new lines. Dots and <code>[.]</code> are accepted. Private and invalid entries are skipped locally. Clearing the page leaves submitted lookups running.</p>
           <h3>Check the sources</h3>
           <p>Configured means a key is present. Each provider checks its key when you submit. To add one, set <code>ABUSEIPDB_API_KEY</code> or <code>VIRUSTOTAL_API_KEY</code> in the project’s <code>.env</code> file and restart the app.</p>
           <h3>Compare the findings</h3>
@@ -59,7 +59,7 @@
           <div class="notice">
             {{ icon('lock') }}
             <div>
-              <p id="ip-help">Separate entries with commas or new lines. Dots and <code>[.]</code> are accepted. {% if lookup_enabled %}Analyze sends each unique public address to <strong>{{ destination }}</strong> unless a fresh cached result is available.{% endif %}</p>
+              <p id="ip-help">Use commas or new lines. <code>[.]</code> is accepted. {% if lookup_enabled %}Analyze sends each unique public address to <strong>{{ destination }}</strong> unless cached.{% endif %}</p>
               {% if virustotal_enabled %}
                 <p id="virustotal-disclosure">VirusTotal may scan queried addresses and add them to its community dataset. Only share approved addresses.</p>
               {% endif %}
@@ -73,6 +73,12 @@
 
       <p id="lookup-progress" role="status"></p>
       <div data-prior-output>
+        {% if interrupted %}
+          <p class="error" role="alert">Batch interrupted or expired. The server may have restarted. Submit again to start a new lookup.</p>
+        {% endif %}
+        {% if reports %}
+          <h2 class="batch-title" tabindex="-1" data-result-focus>Batch results</h2>
+        {% endif %}
         {% if notes %}
           <section class="notes" aria-labelledby="notes-title">
             <h2 id="notes-title">Skipped entries</h2>

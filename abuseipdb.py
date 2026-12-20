@@ -7,11 +7,14 @@ from urllib3 import PoolManager, Timeout
 from urllib3.exceptions import HTTPError, NewConnectionError, TimeoutError
 
 from lookup_result import LookupResult, LookupStatus, Provider
+from quota import PublicQuota
 
 CHECK_URL = "https://api.abuseipdb.com/api/v2/check"
 HTTP = PoolManager(cert_reqs=CERT_REQUIRED)
 REPORT_WINDOW_DAYS = 90
 SOURCE = Provider.ABUSEIPDB
+REQUESTS_PER_DAY = 1000
+QUOTA = PublicQuota(REQUESTS_PER_DAY)
 
 
 @dataclass(frozen=True)
@@ -41,6 +44,13 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult[AbuseIPDBE
             "Check the format of the configured AbuseIPDB API key.",
         )
 
+    wait = QUOTA.reserve()
+    if wait:
+        return LookupResult(
+            address, SOURCE, LookupStatus.QUOTA_EXHAUSTED,
+            f"AbuseIPDB lookup paused. Wait {wait} seconds before trying again.", retry_after=wait,
+        )
+
     try:
         response = HTTP.request(
             "GET",
@@ -57,6 +67,7 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult[AbuseIPDBE
         return LookupResult(address, SOURCE, LookupStatus.UNAVAILABLE, "Could not complete the AbuseIPDB request.")
 
     retrieved_at = datetime.now(UTC)
+    cooldown = QUOTA.observe(response)
     if response.status in (401, 403):
         return LookupResult(
             address, SOURCE, LookupStatus.INVALID_CREDENTIALS,
@@ -64,11 +75,11 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult[AbuseIPDBE
             retrieved_at=retrieved_at,
         )
     if response.status == 429:
-        retry_after = response.headers.get("Retry-After", "")
-        detail = "AbuseIPDB reported a rate limit. Wait for the quota to reset before trying again."
-        if retry_after.isascii() and retry_after.isdecimal() and len(retry_after) <= 10:
-            detail = f"AbuseIPDB reported a rate limit. Wait {int(retry_after)} seconds before trying again."
-        return LookupResult(address, SOURCE, LookupStatus.QUOTA_EXHAUSTED, detail, retrieved_at=retrieved_at)
+        return LookupResult(
+            address, SOURCE, LookupStatus.QUOTA_EXHAUSTED,
+            f"AbuseIPDB reported a rate limit. Wait {cooldown} seconds before trying again.",
+            retrieved_at=retrieved_at, retry_after=cooldown,
+        )
     if response.status != 200:
         return LookupResult(
             address, SOURCE, LookupStatus.UNAVAILABLE,

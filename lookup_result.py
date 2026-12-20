@@ -9,6 +9,8 @@ class Provider(StrEnum):
 
 
 class LookupStatus(StrEnum):
+    PENDING = "Pending"
+    WAITING = "Waiting for quota"
     USABLE = "Evidence available"
     NO_RECORD = "No record"
     NO_OPINIONS = "No scanner opinions"
@@ -31,3 +33,4 @@ class LookupResult[Evidence]:
     evidence: Evidence | None = None
     retrieved_at: datetime | None = None
     cached: bool = False
+    retry_after: int = 0

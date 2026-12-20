@@ -292,3 +292,23 @@ time, dd { font-variant-numeric: tabular-nums; }
 .notes h2 { font-size: 1rem; }
 .notes p { margin-top: .4rem; font-size: .875rem; overflow-wrap: anywhere; }
 .notes code { color: var(--text); }
+
+.batch-title { margin: 2rem 0 1rem; }
+.batch-title:focus { outline: none; border-left: 3px solid var(--accent); padding-left: .6rem; }
+.batch-progress {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  gap: .65rem 1rem;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.batch-progress progress { flex: 1; min-width: 6rem; height: .6rem; accent-color: var(--accent); }
+.batch-progress a { color: var(--accent); text-underline-offset: .22rem; }
+.batch-progress[data-finished="yes"] a { display: none; }
+.batch-progress[data-paused] span { color: #ffcc83; }
+.status-pending { background: #92b8e813; color: #bfcee1; }
+@media (max-width: 36rem) {
+  .batch-progress progress { flex-basis: 100%; }
+}

@@ -1,58 +1,20 @@
-from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from ipaddress import IPv4Address
-from math import ceil
 from ssl import CERT_REQUIRED
-from threading import Lock
-from time import monotonic
 
 from urllib3 import HTTPResponse, PoolManager, Timeout
-from urllib3.exceptions import HTTPError, InvalidHeader, NewConnectionError, TimeoutError
-from urllib3.util import Retry
+from urllib3.exceptions import HTTPError, NewConnectionError, TimeoutError
 
 from lookup_result import LookupResult, LookupStatus, Provider
+from quota import PublicQuota
 
 REPORT_ENDPOINT = "https://www.virustotal.com/api/v3/ip_addresses"
 HTTP = PoolManager(cert_reqs=CERT_REQUIRED)
 SOURCE = Provider.VIRUSTOTAL
 REQUESTS_PER_MINUTE = 4
 REQUESTS_PER_DAY = 500
-MINUTE = 60
-DAY = 24 * 60 * MINUTE
-
-
-class PublicQuota:
-    """Reserve each attempt atomically across threads in this process."""
-
-    def __init__(self):
-        self.request_times: deque[float] = deque()
-        self.resume_at = 0.0
-        self.lock = Lock()
-
-    def reserve(self) -> int:
-        with self.lock:
-            now = monotonic()
-            while self.request_times and self.request_times[0] <= now - DAY:
-                self.request_times.popleft()
-
-            available_at = self.resume_at
-            if len(self.request_times) >= REQUESTS_PER_DAY:
-                available_at = max(available_at, self.request_times[0] + DAY)
-            if len(self.request_times) >= REQUESTS_PER_MINUTE:
-                available_at = max(available_at, self.request_times[-REQUESTS_PER_MINUTE] + MINUTE)
-
-            if available_at > now:
-                return ceil(available_at - now)
-            self.request_times.append(now)
-            return 0
-
-    def pause(self, seconds: int) -> None:
-        with self.lock:
-            self.resume_at = max(self.resume_at, monotonic() + seconds)
-
-
-QUOTA = PublicQuota()
+QUOTA = PublicQuota(REQUESTS_PER_DAY, REQUESTS_PER_MINUTE)
 
 
 @dataclass(frozen=True)
@@ -86,7 +48,7 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult[VirusTotal
     if wait:
         return LookupResult(
             address, SOURCE, LookupStatus.QUOTA_EXHAUSTED,
-            f"VirusTotal lookup paused. Wait {wait} seconds before trying again.",
+            f"VirusTotal lookup paused. Wait {wait} seconds before trying again.", retry_after=wait,
         )
 
     try:
@@ -104,19 +66,17 @@ def check_address(address: IPv4Address, api_key: str) -> LookupResult[VirusTotal
         return LookupResult(address, SOURCE, LookupStatus.UNAVAILABLE, "Could not complete the VirusTotal request.")
 
     retrieved_at = datetime.now(UTC)
+    cooldown = QUOTA.observe(response)
     if response.status in (401, 403):
         status, detail = LookupStatus.INVALID_CREDENTIALS, "VirusTotal rejected the configured API key or its access."
     elif response.status == 404:
         status, detail = LookupStatus.NO_RECORD, "VirusTotal has no IP report for this address."
     elif response.status == 429:
-        try:
-            retry_after = Retry().get_retry_after(response)
-        except (InvalidHeader, ValueError, OverflowError):
-            retry_after = None
-        wait = ceil(retry_after) if retry_after and retry_after > 0 else MINUTE
-        QUOTA.pause(wait)
-        status = LookupStatus.QUOTA_EXHAUSTED
-        detail = f"VirusTotal reported a rate limit. Wait at least {wait} seconds and check your account quota."
+        return LookupResult(
+            address, SOURCE, LookupStatus.QUOTA_EXHAUSTED,
+            f"VirusTotal reported a rate limit. Wait at least {cooldown} seconds and check your account quota.",
+            retrieved_at=retrieved_at, retry_after=cooldown,
+        )
     elif response.status != 200:
         status = LookupStatus.UNAVAILABLE
         detail = f"VirusTotal returned HTTP {response.status} without usable evidence."

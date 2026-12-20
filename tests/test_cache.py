@@ -7,6 +7,7 @@ import pytest
 import abuseipdb
 import virustotal
 from app import app
+from desk_client import lookup_page
 from enrichment import find_evidence
 from evidence_cache import EvidenceCache
 from lookup_result import LookupResult, LookupStatus, Provider
@@ -27,23 +28,23 @@ def finding(source, now):
 
 def test_repeat_refreshes_only_expired_provider_and_keeps_dates(monkeypatch):
     now = 110
-    cache = app.extensions["evidence_cache"]
+    cache = app.extensions["scheduler"].cache
     cache.clock = lambda: now
     monkeypatch.setenv("ABUSEIPDB_API_KEY", "private-abuse")
     monkeypatch.setenv("VIRUSTOTAL_API_KEY", "private-vt")
     with patch.object(abuseipdb, "check_address", side_effect=[finding(ABUSE, 100), finding(ABUSE, 3700)]) as abuse, \
          patch.object(virustotal, "check_address", return_value=finding(VT, 110)) as vt:
         client = app.test_client()
-        cold = client.post("/lookup", data={"ip": "8[.]8[.]8[.]8"})
+        cold = lookup_page(client, data={"ip": "8[.]8[.]8[.]8"})
         assert "Cached</strong>" not in cold.text and abuse.call_count == vt.call_count == 1
         now = 3699
-        warm = client.post("/lookup", data={"ip": str(IP)})
+        warm = lookup_page(client, data={"ip": str(IP)})
         assert warm.text.count("Cached</strong>") == 2 and abuse.call_count == vt.call_count == 1
         assert "1970-01-01 00:01:40 UTC" in warm.text
         assert "1970-01-01 00:01:50 UTC" in warm.text
         assert "1970-01-01 00:00 UTC" in warm.text
         now = 3700
-        partial = client.post("/lookup", data={"ip": str(IP)})
+        partial = lookup_page(client, data={"ip": str(IP)})
         assert partial.text.count("Cached</strong>") == 1
         assert abuse.call_count == 2 and vt.call_count == 1
         assert "private-" not in "".join(cache.db.iterdump())
@@ -51,13 +52,13 @@ def test_repeat_refreshes_only_expired_provider_and_keeps_dates(monkeypatch):
 
 @pytest.mark.parametrize("status", [s for s in LookupStatus if s != LookupStatus.USABLE])
 def test_never_reuse_unusable_outcomes(status):
-    cache = app.extensions["evidence_cache"]
+    cache = app.extensions["scheduler"].cache
     cache.put(LookupResult(IP, ABUSE, status, "", finding(ABUSE, 100).evidence, datetime.now(UTC)), "p")
     assert cache.get(IP, ABUSE, "p") is None
 
 
 def test_key_parameters_isolation_and_disabled_cache():
-    cache = app.extensions["evidence_cache"]
+    cache = app.extensions["scheduler"].cache
     cache.clock = lambda: 100
     cache.put(finding(ABUSE, 100), "check:v2:maxAgeInDays=90")
     assert cache.get(IP, ABUSE, "check:v2:maxAgeInDays=30") is None

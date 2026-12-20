@@ -1,19 +1,18 @@
-from datetime import UTC, datetime
 from os import getenv
 from pathlib import Path
 
 from dotenv import load_dotenv
-from flask import Flask, abort, render_template, request
+from flask import Flask, abort, redirect, render_template, request, url_for
 from waitress import serve
 
-from enrichment import find_evidence
 from evidence_cache import EvidenceCache
 from lookup_result import Provider
+from scheduler import QueueFull, Scheduler
 from validation import InvalidAddress, validate_batch
 
 MAX_REQUEST_BYTES = 4096
 app = Flask(__name__)
-app.extensions["evidence_cache"] = EvidenceCache()
+app.extensions["scheduler"] = Scheduler(EvidenceCache())
 app.config.update(
     TRUSTED_HOSTS=["127.0.0.1", "localhost"],
     MAX_CONTENT_LENGTH=MAX_REQUEST_BYTES,
@@ -79,21 +78,35 @@ def lookup():
     if not batch.addresses:
         return render_desk(error="No public IPv4 addresses to check.", notes=batch.notes), 400
 
-    keys = provider_keys()
-    reports = {}
-    for address in batch.addresses:
-        reports[address] = tuple(
-            find_evidence(address, source, key, app.extensions["evidence_cache"])
-            for source, key in keys.items()
-        )
-    return render_desk(reports=reports, notes=batch.notes, checked_at=datetime.now(UTC))
+    try:
+        batch_id = app.extensions["scheduler"].submit(batch, provider_keys())
+    except QueueFull:
+        return render_desk(error="The batch queue is full. Wait for a lookup to finish."), 503
+    return redirect(url_for("batch_report", batch_id=batch_id), code=303)
+
+
+@app.get("/batches/<uuid:batch_id>")
+def batch_report(batch_id):
+    snapshot = app.extensions["scheduler"].snapshot(batch_id)
+    if snapshot is None:
+        return render_desk(interrupted=True), 410
+    if "progress" in request.args:
+        if request.args.get("since", type=int) == snapshot["revision"]:
+            return "", 204
+        return render_template("reports.html", **snapshot)
+    return render_desk(**snapshot)
 
 
 def main():
     load_dotenv(Path(__file__).resolve().with_name(".env"), override=False, interpolate=False)
     ttl = int(getenv("CACHE_TTL_SECONDS", "3600"))
-    app.extensions["evidence_cache"] = EvidenceCache(ttl)
-    serve(app, host="127.0.0.1", port=5000, max_request_body_size=MAX_REQUEST_BYTES)
+    app.extensions["scheduler"].close()
+    scheduler = Scheduler(EvidenceCache(ttl))
+    app.extensions["scheduler"] = scheduler
+    try:
+        serve(app, host="127.0.0.1", port=5000, max_request_body_size=MAX_REQUEST_BYTES)
+    finally:
+        scheduler.close()
 
 
 if __name__ == "__main__":

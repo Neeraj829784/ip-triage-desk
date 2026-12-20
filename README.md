@@ -49,15 +49,23 @@ Separate entries with commas or new lines. Empty entries are ignored. The app re
 
 **VirusTotal privacy and eligibility.** VirusTotal warns that queried addresses can be scanned and included in its community dataset. Use only public addresses approved for sharing. The app only requests the IP report endpoint. VirusTotal's free Public API is subject to noncommercial and business-use restrictions. [VirusTotal IP report notice](https://docs.virustotal.com/reference/ip-info) · [Public API terms and quotas](https://docs.virustotal.com/reference/public-vs-premium-api)
 
-Both HTTPS requests use a 3-second connection timeout and a 5-second read timeout. The app makes at most one request per provider per submission and follows no redirects. A missing key or provider failure leaves the other provider's findings visible. Dates are shown in UTC and distinguish provider observations from retrieval time.
-
-VirusTotal checks use a local rolling limit of four attempts per minute and 500 every 24 hours. The limit applies across requests in the running process and resets at restart. A provider rate-limit response pauses VirusTotal lookups using its retry interval when available, or one minute otherwise. The provider enforces its account quota across all clients.
+Both HTTPS requests use a 3-second connection timeout and a 5-second read timeout. The app follows no redirects. A missing key or provider failure leaves the other provider's findings visible. Dates are shown in UTC and distinguish provider observations from retrieval time.
 
 The source cards show which keys are configured. A saved key can still be rejected during a lookup. Expand **How to read findings** for the meaning of each source’s measurements.
 
 Use Tab to navigate, Enter for a new line and Analyze to submit. Ctrl+Enter or Command+Enter also submits with JavaScript. With JavaScript enabled, press `/` outside the input to focus it. The **Lookup guide** explains sharing and evidence gaps. A new lookup hides the previous result while the request is pending. Use **Clear** (×) to empty the form and result. Where clipboard access is available, **Copy IP address** copies the normalized address beside the reports even if you have started entering a different address.
 
 The reports appear side by side on wider screens and stack on phones. Read the lookup status first, then the counts and the observation date. The map on the start page is decorative. The app does not geolocate submitted addresses.
+
+## Batch progress and limits
+
+Analyze redirects to a private local batch link. Keep the server running. Each source has one worker, so a slow response can delay later checks for that source while the other worker continues. At most eight batches can be active. Overlapping batches share an unfinished lookup for the same address, source and parameters. The progress indicator counts finished checks for configured sources, including failures and cache hits. Check the status of each finding before drawing conclusions.
+
+The browser checks for changes about once a second. **Refresh progress** works without JavaScript and never submits another batch. After five consecutive connection failures automatic updates pause. Clearing the page or closing a tab leaves submitted work running. Keep batch links private. Links expire 15 minutes after completion or earlier if displaced by newer completed batches. The server keeps up to 32 completed batches in memory and prunes them on access. Restarting interrupts work and clears those links. An open page that receives an interruption notice keeps findings it already displayed. Reloading cannot restore them.
+
+- [VirusTotal Public API](https://docs.virustotal.com/reference/public-vs-premium-api) allows four requests a minute and 500 per day. With no earlier requests, 25 uncached addresses take at least seven request windows, about six minutes of waiting plus any additional provider delay.
+- [AbuseIPDB CHECK](https://docs.abuseipdb.com/api/v2) has a standard allowance of 1,000 checks per day. The app observes remaining and reset headers when supplied.
+- Local limits use rolling windows shared by all batches in one server process. Restarting resets local counters. Provider account quotas still apply across clients. The app waits for local quota delays up to 60 seconds. It honors provider cooldowns and retries an HTTP 429 once if the requested wait is at most 30 seconds. A missing or invalid retry interval on a 429 triggers a 60-second pause without retrying that request. Timeouts and other failures receive no automatic retry. No new attempt starts after eight minutes in the queue. Already started requests can still finish.
 
 ## Local cache
 
@@ -83,6 +91,6 @@ Reviewed on 2026-12-20, [AbuseIPDB terms, section 9](https://www.abuseipdb.com/l
 .venv/bin/python -m pytest
 ```
 
-The suite uses synthetic data and mocked provider responses. It covers normalization, rejected input, reported score and counts, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
+The suite uses synthetic data, isolated in-memory databases, a controllable clock and mocked provider responses. Run `.venv/bin/python -m pytest -q tests/test_batch.py tests/test_cache.py tests/test_scheduler.py` for the batch, expiry and concurrency scenarios. It covers normalization, rejected input, reported score and counts, credentials, quota exhaustion, timeouts and invalid replies without consuming provider quota. A live smoke test requires configured credentials and an intentional live lookup.
 
 The [Phase 1 plan](docs/phase1%20plan.md) and [Phase 2 plan](docs/phase2%20plan.md) record the checked scenarios.

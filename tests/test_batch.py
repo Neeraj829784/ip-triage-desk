@@ -6,6 +6,7 @@ from urllib3 import HTTPResponse
 import abuseipdb
 import virustotal
 from app import app
+from desk_client import lookup_page
 from validation import validate_batch
 
 
@@ -24,7 +25,7 @@ def test_limit_applies_before_skips_and_duplicates(monkeypatch, count):
     entries = ["8[.]8[.]8[.]8", "10.0.0.1", "<script>bad</script>", "1.1.1.1"] + ["8.8.8.8"] * (count - 4)
     with patch.object(abuseipdb.HTTP, "request", return_value=HTTPResponse(status=503)) as abuse, \
          patch.object(virustotal.HTTP, "request", return_value=HTTPResponse(status=404)) as vt:
-        response = app.test_client().post("/lookup", data={"ip": ",\n".join(entries)})
+        response = lookup_page(app.test_client(), data={"ip": ",\n".join(entries)})
     if count == 26:
         assert response.status_code == 400
         assert "Limit of 25" in response.text

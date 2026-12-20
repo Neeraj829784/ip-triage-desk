@@ -74,3 +74,58 @@ for (const copyButton of document.querySelectorAll(".copy")) {
     clearMessage = setTimeout(() => { message.textContent = ""; }, 2500);
   });
 }
+
+const batch = document.querySelector("#batch-state");
+if (batch && batch.dataset.finished === "no") {
+  const status = batch.querySelector('[role="status"]');
+  let failures = 0;
+  let lastProgress = status.textContent;
+  async function updateBatch() {
+    try {
+      const response = await fetch(batch.dataset.progressUrl, { cache: "no-store" });
+      if (response.status === 204) {
+        failures = 0;
+        delete batch.dataset.paused;
+        if (status.textContent !== lastProgress) status.textContent = lastProgress;
+        setTimeout(updateBatch, 1000);
+        return;
+      }
+      if (response.status === 410) {
+        batch.dataset.paused = "";
+        status.textContent = "Batch interrupted or expired. Submit again to restart. Earlier results are shown below.";
+        batch.querySelector("a").hidden = true;
+        for (const panel of document.querySelectorAll("[data-pending]")) {
+          panel.querySelector(".lookup-status strong").textContent = "Interrupted";
+          panel.querySelector(".provider-detail").textContent = "No final response received.";
+        }
+        return;
+      }
+      if (!response.ok) throw new Error("Progress unavailable");
+      const page = new DOMParser().parseFromString(await response.text(), "text/html");
+      const next = page.querySelector("#batch-state");
+      // Only update unfinished panels. Keep the form, keyboard focus and copy controls intact.
+      for (const panel of document.querySelectorAll("[data-pending]")) {
+        const replacement = page.getElementById(panel.id);
+        if (replacement && !replacement.isEqualNode(panel)) panel.replaceWith(replacement);
+      }
+      batch.querySelector("progress").value = next.querySelector("progress").value;
+      batch.dataset.progressUrl = next.dataset.progressUrl;
+      lastProgress = next.querySelector('[role="status"]').textContent;
+      if (status.textContent !== lastProgress) status.textContent = lastProgress;
+      batch.dataset.finished = next.dataset.finished;
+      delete batch.dataset.paused;
+      failures = 0;
+      if (batch.dataset.finished === "yes") return;
+    } catch {
+      batch.dataset.paused = "";
+      failures++;
+      if (failures >= 5) {
+        status.textContent = "Updates paused. Refresh progress to reconnect.";
+        return;
+      }
+      status.textContent = "Connection interrupted. Reconnecting…";
+    }
+    setTimeout(updateBatch, 1000 * 2 ** failures);
+  }
+  setTimeout(updateBatch, 800);
+}

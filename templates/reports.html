@@ -1,13 +1,26 @@
+{% from "components.html" import icon, source_heading, fields %}
+<div class="batch-progress" id="batch-state" data-finished="{{ 'yes' if finished else 'no' }}"
+     data-progress-url="{{ url_for('batch_report', batch_id=batch_id, progress=1, since=revision) }}">
+  {% if total %}
+  <progress value="{{ completed }}" max="{{ total }}" aria-label="Provider checks finished"></progress>
+  <span role="status">{{ completed }} of {{ total }} checks finished</span>
+  {% else %}
+    <span>No configured providers</span>
+  {% endif %}
+  {% if not finished %}
+    <a href="{{ url_for('batch_report', batch_id=batch_id) }}">Refresh progress</a>
+  {% endif %}
+</div>
 {% for address, results in reports.items() %}
   {% set number = loop.index %}
   <section aria-labelledby="report-{{ number }}">
     <div class="section-heading">
-      <h2 class="result-title" id="report-{{ number }}" tabindex="-1"{% if loop.first %} data-result-focus{% endif %}>
+      <h2 class="result-title" id="report-{{ number }}" tabindex="-1">
         <span class="sr-only">Lookup result for </span><code>{{ address }}</code>
       </h2>
       <button class="copy" hidden aria-label="Copy {{ address }}" title="Copy IP address">{{ icon('copy') }}</button>
       <span class="copy-status" role="status"></span>
-      <p class="checked">{{ icon('clock') }} Checked at <time datetime="{{ checked_at.isoformat() }}">{{ checked_at.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
+      <p class="checked">{{ icon('clock') }} Started <time datetime="{{ started.isoformat() }}">{{ started.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
     </div>
     <div class="sources">
       {% for result in results %}

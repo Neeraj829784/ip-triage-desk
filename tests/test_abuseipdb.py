@@ -8,6 +8,7 @@ from urllib3.exceptions import ConnectTimeoutError, NewConnectionError, ReadTime
 
 from abuseipdb import HTTP
 from app import app
+from desk_client import lookup_page
 
 MOCK_KEY = "synthetic-key-for-tests"
 
@@ -43,7 +44,7 @@ def test_defanged_lookup_sends_normalized_address_and_renders_evidence(provider,
         data=evidence(countryCode="ZZ", isp="<b>Example ISP</b>", usageType="Example network", domain="example.test"),
     )
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": " 8[.]8[.]8[.]8 "})
+        response = lookup_page(client, data={"ip": " 8[.]8[.]8[.]8 "})
 
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
@@ -76,7 +77,7 @@ def test_defanged_lookup_sends_normalized_address_and_renders_evidence(provider,
 @pytest.mark.parametrize("raw", ["abc", "10[.]0[.]0[.]5", "127.0.0.1", "100.64.0.1", "224.0.0.1", "192.0.2.10"])
 def test_skipped_addresses_never_call_provider_with_a_key(provider, raw):
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": raw})
+        response = lookup_page(client, data={"ip": raw})
 
     assert response.status_code == 400
     assert "Skipped" in response.text
@@ -139,7 +140,7 @@ def test_foreign_web_requests_cannot_use_provider_quota(provider, headers, statu
 
 def test_oversized_requests_stop_before_provider(provider):
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": "x" * 4097})
+        response = lookup_page(client, data={"ip": "x" * 4097})
 
     assert response.status_code == 413
     provider.assert_not_called()
@@ -148,7 +149,7 @@ def test_oversized_requests_stop_before_provider(provider):
 def test_missing_credentials_do_not_call_provider(provider, monkeypatch):
     monkeypatch.delenv("ABUSEIPDB_API_KEY")
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": "8.8.8.8"})
+        response = lookup_page(client, data={"ip": "8.8.8.8"})
 
     assert "Credentials unavailable" in response.text
     assert "AbuseIPDB confidence score" not in response.text
@@ -161,7 +162,7 @@ def test_empty_record_preserves_provider_score_and_zero_reports(provider, score)
         provider, data=evidence(abuseConfidenceScore=score, totalReports=0, numDistinctUsers=0, lastReportedAt=None),
     )
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": "8.8.8.8"})
+        response = lookup_page(client, data={"ip": "8.8.8.8"})
 
     assert "<strong>No reports</strong>" in response.text
     assert "No reports in the reporting window." in response.text
@@ -174,7 +175,7 @@ def test_empty_record_preserves_provider_score_and_zero_reports(provider, score)
 def test_dashboard_preserves_provider_score_without_project_risk(provider, score):
     mock_response(provider, data=evidence(abuseConfidenceScore=score))
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": "8.8.8.8"})
+        response = lookup_page(client, data={"ip": "8.8.8.8"})
 
     assert response.status_code == 200
     assert f"<dd>{score} / 100</dd>" in response.text
@@ -196,7 +197,7 @@ def test_dashboard_preserves_provider_score_without_project_risk(provider, score
 def test_http_failure_details_are_distinct_and_do_not_echo_body(provider, caplog, status, headers, message):
     mock_response(provider, status, headers=headers, body=MOCK_KEY.encode())
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": "8.8.8.8"})
+        response = lookup_page(client, data={"ip": "8.8.8.8"})
 
     assert message in response.text
     assert "AbuseIPDB confidence score" not in response.text
@@ -216,9 +217,9 @@ def test_http_failure_details_are_distinct_and_do_not_echo_body(provider, caplog
 def test_failed_lookup_after_success_shows_no_stale_evidence(provider, caplog, failure, status):
     mock_response(provider, data=evidence())
     with app.test_client() as client:
-        success = client.post("/lookup", data={"ip": "8.8.8.8"})
+        success = lookup_page(client, data={"ip": "8.8.8.8"})
         provider.side_effect = failure
-        failure_response = client.post("/lookup", data={"ip": "1.1.1.1"})
+        failure_response = lookup_page(client, data={"ip": "1.1.1.1"})
 
     assert "<strong>Evidence available</strong>" in success.text
     assert f"<strong>{status}</strong>" in failure_response.text
@@ -247,7 +248,7 @@ def test_failed_lookup_after_success_shows_no_stale_evidence(provider, caplog, f
 def test_invalid_provider_data_is_never_shown_as_evidence(provider, data, body, message):
     mock_response(provider, data=data, body=body)
     with app.test_client() as client:
-        response = client.post("/lookup", data={"ip": "8.8.8.8"})
+        response = lookup_page(client, data={"ip": "8.8.8.8"})
 
     assert "<strong>Invalid response</strong>" in response.text
     assert message in response.text
