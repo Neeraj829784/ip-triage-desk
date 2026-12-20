@@ -1,10 +1,9 @@
-<section id="batch-coverage" aria-labelledby="coverage-title">
-  <h3 id="coverage-title">Provider coverage</h3>
-  <p>Pending, missing and empty responses leave gaps in the evidence.</p>
-  <div class="sources">
+<details id="batch-coverage">
+  <summary>Source coverage {{ icon('down') }}</summary>
+  <div class="sources" id="coverage-breakdown">
     {% for source, outcomes in coverage.items() %}
       <section class="panel">
-        <h4>{{ source }}</h4>
+        <h3>{{ source }}</h3>
         <ul>
           {% for status, count in outcomes.items() %}
             <li data-outcome="{{ status.name }}">{{ count }} · {{ outcome(source, status) }}</li>
@@ -12,5 +11,15 @@
         </ul>
       </section>
     {% endfor %}
+    {% if drop_coverage %}
+      <section class="panel">
+        <h3>Spamhaus DROP</h3>
+        <ul>
+          {% for status, count in drop_coverage.items() %}
+            <li data-outcome="{{ status.name }}">{{ count }} · {{ status }}</li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
   </div>
-</section>
+</details>

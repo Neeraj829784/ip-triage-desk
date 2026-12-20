@@ -28,6 +28,10 @@ Start after [Phase 2](phase2%20plan.md) passes its release checks. The analyst s
 3. Explain the finding with specific observations. For a conflict, identify the source and date that warrant verification. For an outage, identify the incomplete lookup and preserve the other findings.
 4. Let the analyst choose and explain their review priority based on these findings.
 
+## Dashboard presentation
+
+- [x] **3.12 · Make the batch easier to scan.** The [batch overview](../README.md#compare-addresses) shows progress and counts each address with a known gap once. The table shows evidence quality, scanner warnings and provider statuses beside each address, with search and CSV close by. On 2026-12-20, 173 offline tests passed. Chromium verified polling, keyboard focus, filtering, sorting, CSV and details without JavaScript using mocked sources. Axe reported zero violations at 320, 390, 768 and 1280 px.
+
 ## Verification case set
 
 Use a mixed batch of synthetic fixtures in isolated automated verification. The expected outcomes are acceptance criteria for these cases.

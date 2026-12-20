@@ -69,6 +69,8 @@ The browser checks for changes about once a second. **Refresh progress** works w
 
 ## Compare addresses
 
+The batch overview shows lookup progress and how many addresses have a known source gap. Each address counts once when a reputation lookup yields no usable finding, an observation has a freshness gap, or Spamhaus DROP lacks a current list. Expand **Source coverage** to see pending and completed outcomes across all three sources. The table shows evidence quality for each address, with search, filters, and CSV download close by.
+
 The results table shows the normalized addresses, provider outcomes and the approximate age of each cached finding when the batch started. Search by a complete or partial IPv4 address and filter each provider independently. Use **Sort by** to order by AbuseIPDB confidence, AbuseIPDB reports or VirusTotal malicious counts. Sorts put the largest measurements first, then missing values, and use the original input order for ties. The coverage summary always describes the entire batch.
 
 Expand **Findings for** an address to see its evidence quality alongside the provider panels. Automatic updates preserve the search, filters, sort and open findings. With JavaScript disabled, the table stays in input order and the **Refresh progress** link updates the results.

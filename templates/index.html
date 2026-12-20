@@ -32,9 +32,6 @@
 
     <main class="wrap{% if reports %} has-results{% endif %}">
       <section class="lookup" aria-labelledby="lookup-title">
-        {% if not reports %}
-          <p class="eyebrow">{{ icon('pulse') }} Threat intelligence</p>
-        {% endif %}
         <h2 id="lookup-title">IP reputation lookup</h2>
         {% if not reports %}
           <p class="intro">Compare abuse reports, scanner findings{% if drop_enabled %} and DROP network listings{% endif %} for up to 25 IPs.</p>
@@ -84,9 +81,6 @@
         {% if interrupted %}
           <p class="error" role="alert">Batch interrupted or expired. The server may have restarted. Submit again to start a new lookup.</p>
         {% endif %}
-        {% if reports %}
-          <h2 class="batch-title" tabindex="-1" data-result-focus>Batch results</h2>
-        {% endif %}
         {% if notes %}
           <section class="notes" aria-labelledby="notes-title">
             <h2 id="notes-title">Skipped entries</h2>
@@ -102,13 +96,17 @@
             <h2 class="result-title">{{ icon('layers') }} Intelligence sources</h2>
             <p class="summary">{{ configured|length }} of {{ providers|length }} {% if drop_enabled %}API keys configured{% else %}configured{% endif %}</p>
           </div>
-          <div class="sources">
+          <div class="sources source-directory">
             {% for source in providers %}
               {% include "source.html" %}
             {% endfor %}
             {% if drop_enabled %}
               <section class="panel" aria-labelledby="drop-source">
-                <h3 id="drop-source">Spamhaus DROP</h3>
+                <header class="provider-heading">
+                  <span class="source-icon drop-source-icon">{{ icon('layers') }}</span>
+                  <h3 id="drop-source">Spamhaus DROP</h3>
+                  <p class="lookup-status status-configured"><strong>Local list</strong></p>
+                </header>
                 <p>Checks whether an IPv4 address belongs to a listed network. No API key required.</p>
                 <p class="context">Data by <a href="https://www.spamhaus.org/blocklists/do-not-route-or-peer/">The Spamhaus Project</a>.</p>
               </section>

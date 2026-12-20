@@ -1,20 +1,39 @@
 {% from "components.html" import icon, source_heading, fields, outcome %}
-<div class="batch-progress" id="batch-state" data-finished="{{ 'yes' if finished else 'no' }}"
-     data-progress-url="{{ url_for('batch_report', batch_id=batch_id, progress=1, since=revision) }}">
-  {% if total %}
-  <progress value="{{ completed }}" max="{{ total }}" aria-label="Provider checks finished"></progress>
-  <span role="status">{{ completed }} of {{ total }} checks finished</span>
-  {% else %}
-    <span>No configured providers</span>
-  {% endif %}
-  <a id="download-csv" href="{{ url_for('batch_export', batch_id=batch_id, revision=revision) }}">Download batch CSV</a>
-  {% if not finished %}
-    <a class="refresh-batch" href="{{ url_for('batch_report', batch_id=batch_id) }}">Refresh progress</a>
-  {% endif %}
-</div>
-{% include "coverage.html" %}
+<section class="batch-overview" aria-labelledby="batch-title">
+  <h2 class="batch-title" id="batch-title" tabindex="-1" data-result-focus>Batch results</h2>
+  <div class="overview-grid">
+    <div class="overview-card">
+      <p>Addresses in batch</p>
+      <strong class="overview-value">{{ reports|length }}</strong>
+    </div>
+    <div class="overview-card batch-progress" id="batch-state" data-finished="{{ 'yes' if finished else 'no' }}"
+         data-progress-url="{{ url_for('batch_report', batch_id=batch_id, progress=1, since=revision) }}">
+      <p>Lookup progress</p>
+      {% if total %}
+        <span role="status">{{ completed }} of {{ total }} checks finished</span>
+        <progress value="{{ completed }}" max="{{ total }}" aria-label="Source checks finished"></progress>
+      {% else %}
+        <span>No configured providers</span>
+      {% endif %}
+      {% if not finished %}
+        <a class="refresh-batch" href="{{ url_for('batch_report', batch_id=batch_id) }}">Refresh progress</a>
+      {% endif %}
+    </div>
+    <div class="overview-card">
+      <p>Addresses with source gaps</p>
+      <strong class="overview-value" id="gap-count">{{ gap_count }}</strong>
+    </div>
+  </div>
+  {% include "coverage.html" %}
+</section>
 <section aria-labelledby="address-results-title">
-  <h3 id="address-results-title">Address results</h3>
+  <div class="results-heading">
+    <div>
+      <h3 id="address-results-title">Address results</h3>
+      <p id="address-count" role="status">{{ reports|length }} of {{ reports|length }} addresses shown</p>
+    </div>
+    <a class="export-link" id="download-csv" href="{{ url_for('batch_export', batch_id=batch_id, revision=revision) }}">Download batch CSV</a>
+  </div>
   <div id="result-controls" hidden>
     <label>Search IPv4 <input type="search" id="result-search" placeholder="Filter by address"></label>
     {% for source in coverage %}
@@ -37,18 +56,27 @@
       </select>
     </label>
   </div>
-  <p id="address-count" role="status">{{ reports|length }} of {{ reports|length }} addresses shown</p>
   <table id="address-table" aria-labelledby="address-results-title">
-    <thead><tr><th scope="col">IPv4 address</th><th scope="col">AbuseIPDB</th><th scope="col">VirusTotal</th></tr></thead>
+    <thead>
+      <tr>
+        <th scope="col">IPv4 address</th><th scope="col">AbuseIPDB</th><th scope="col">VirusTotal</th>
+        {% if drop_results %}<th scope="col" class="drop-column">Spamhaus DROP</th>{% endif %}
+      </tr>
+    </thead>
     {% for address, results in reports.items() %}
       {% set number = loop.index %}
       {% set drop = drop_results.get(address) if drop_results else none %}
+      {% set assessment = evidence_quality[address] %}
       <tbody data-address="{{ address }}" data-order="{{ number }}">
         <tr>
           <th scope="row">
             <code>{{ address }}</code>
+            <span class="row-quality" id="row-quality-{{ number }}">
+              <span class="quality-label quality-{{ assessment.rating.name|lower }}">{{ assessment.rating }}</span>
+              <small>{{ assessment.usable_sources }}/{{ assessment.expected_sources }} reputation sources</small>
+            </span>
             {% if drop %}
-              <small class="drop-finding" id="drop-summary-{{ number }}" {% if drop.status.name == "PENDING" %}data-drop-pending{% endif %}>
+              <small class="drop-summary-compact" id="drop-compact-{{ number }}" {% if drop.status.name == "PENDING" %}data-drop-pending{% endif %}>
                 DROP · <span class="drop-status">{{ drop.status }}</span>
               </small>
             {% endif %}
@@ -63,13 +91,17 @@
                     data-malicious="{{ result.evidence.malicious }}"
                   {% endif %}
                 {% endif %}>
-              <span>{{ outcome(result.provider, result.status) }}</span>
+              <span class="row-status">{{ outcome(result.provider, result.status) }}</span>
               {% if result.evidence %}
                 {% if result.provider.name == "ABUSEIPDB" %}
                   <small>{{ result.evidence.score }}/100 confidence · {{ result.evidence.total_reports }} reports</small>
                 {% else %}
-                  <small>{{ result.evidence.malicious }} malicious</small>
+                  <small{% if result.evidence.malicious or result.evidence.suspicious %} class="scanner-warning"{% endif %}>{{ result.evidence.malicious }} malicious{% if result.evidence.suspicious %} · {{ result.evidence.suspicious }} suspicious{% endif %}</small>
                 {% endif %}
+              {% endif %}
+              {% set freshness = assessment.freshness.get(result.provider) %}
+              {% if freshness and freshness.name != "TIMELY" %}
+                <small class="row-freshness">{{ freshness }} observation</small>
               {% endif %}
               {% if result.cached %}
                 {% set minutes = ((started - result.retrieved_at).total_seconds() / 60)|int %}
@@ -77,9 +109,15 @@
               {% endif %}
             </td>
           {% endfor %}
+          {% if drop %}
+            <td class="drop-column" id="drop-summary-{{ number }}" {% if drop.status.name == "PENDING" %}data-drop-pending{% endif %}>
+              <span class="row-status drop-status drop-{{ drop.status.name|lower }}">{{ drop.status }}</span>
+              {% if drop.network %}<small><code>{{ drop.network.cidr }}</code></small>{% endif %}
+            </td>
+          {% endif %}
         </tr>
         <tr class="detail-row">
-          <td colspan="3">
+          <td colspan="{{ 4 if drop else 3 }}">
             <details class="address-details">
               <summary>Findings for {{ address }} {{ icon('down') }}</summary>
               <div class="section-heading">
@@ -90,11 +128,10 @@
                 <span class="copy-status" role="status"></span>
                 <p class="checked">{{ icon('clock') }} Started <time datetime="{{ started.isoformat() }}">{{ started.strftime('%Y-%m-%d %H:%M:%S UTC') }}</time></p>
               </div>
-              {% set assessment = evidence_quality[address] %}
               <section class="panel evidence-quality" id="assessment-{{ number }}" aria-labelledby="quality-{{ number }} report-{{ number }}">
                 <h3 id="quality-{{ number }}">Evidence quality · {{ assessment.rating }}</h3>
                 <p>{{ assessment.usable_sources }} of {{ assessment.expected_sources }} providers returned usable reputation findings.{% if drop %} The DROP network check is shown below.{% endif %}</p>
-                <p>{{ assessment.agreement }}</p>
+                {% if assessment.usable_sources > 1 %}<p>{{ assessment.agreement }}</p>{% endif %}
                 <ul>
                   {% for result in results %}
                     <li data-outcome="{{ result.status.name }}"><strong>{{ result.provider }}</strong> · {{ assessment.freshness.get(result.provider) or outcome(result.provider, result.status) }}</li>

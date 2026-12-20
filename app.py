@@ -1,3 +1,4 @@
+from collections import Counter
 from os import getenv
 from pathlib import Path
 
@@ -9,7 +10,7 @@ from batch_csv import export_csv
 from evidence_cache import EvidenceCache
 from evidence_quality import assess_evidence
 from lookup_result import LookupStatus, Provider
-from provider_coverage import coverage_counts
+from provider_coverage import addresses_with_gaps, coverage_counts
 from scheduler import QueueFull, Scheduler
 from spamhaus_drop import DropFeed
 from validation import InvalidAddress, validate_batch
@@ -110,6 +111,9 @@ def batch_report(batch_id):
         address: assess_evidence(results, snapshot["started"])
         for address, results in snapshot["reports"].items()
     }
+    drop_results = snapshot.get("drop_results")
+    snapshot["drop_coverage"] = Counter(result.status for result in drop_results.values()) if drop_results else {}
+    snapshot["gap_count"] = addresses_with_gaps(snapshot["reports"], snapshot["evidence_quality"], drop_results)
     snapshot["statuses"] = LookupStatus
     if polling:
         return render_template("reports.html", **snapshot)

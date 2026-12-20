@@ -116,6 +116,8 @@ if (resultControls) {
 const batch = document.querySelector("#batch-state");
 if (batch && batch.dataset.finished === "no") {
   const status = batch.querySelector('[role="status"]');
+  const download = document.querySelector("#download-csv");
+  const gapCount = document.querySelector("#gap-count");
   let failures = 0;
   let lastProgress = status.textContent;
   async function updateBatch() {
@@ -131,7 +133,8 @@ if (batch && batch.dataset.finished === "no") {
       if (response.status === 410) {
         batch.dataset.paused = "";
         status.textContent = "Batch interrupted or expired. Submit again to restart. Earlier results are shown below.";
-        for (const link of batch.querySelectorAll("a")) link.hidden = true;
+        batch.querySelector(".refresh-batch").hidden = true;
+        download.hidden = true;
         for (const item of document.querySelectorAll('[data-outcome="PENDING"], [data-outcome="WAITING"]')) {
           item.textContent = item.textContent.replace(/· .+/, "· Interrupted");
         }
@@ -163,7 +166,7 @@ if (batch && batch.dataset.finished === "no") {
         const replacement = page.getElementById(cell.id);
         if (!cell.isEqualNode(replacement)) cell.replaceWith(replacement);
       }
-      for (const assessment of table.querySelectorAll(".evidence-quality")) {
+      for (const assessment of table.querySelectorAll(".evidence-quality, .row-quality")) {
         const replacement = page.getElementById(assessment.id);
         if (!assessment.isEqualNode(replacement)) assessment.replaceWith(replacement);
       }
@@ -172,12 +175,13 @@ if (batch && batch.dataset.finished === "no") {
         if (!finding.isEqualNode(replacement)) finding.replaceWith(replacement);
       }
       updateTable();
-      const coverage = document.querySelector("#batch-coverage");
-      const nextCoverage = page.querySelector("#batch-coverage");
+      const coverage = document.querySelector("#coverage-breakdown");
+      const nextCoverage = page.querySelector("#coverage-breakdown");
       if (!coverage.isEqualNode(nextCoverage)) coverage.replaceWith(nextCoverage);
       batch.querySelector("progress").value = next.querySelector("progress").value;
       batch.dataset.progressUrl = next.dataset.progressUrl;
-      batch.querySelector("#download-csv").href = next.querySelector("#download-csv").href;
+      download.href = page.querySelector("#download-csv").href;
+      gapCount.textContent = page.querySelector("#gap-count").textContent;
       lastProgress = next.querySelector('[role="status"]').textContent;
       if (status.textContent !== lastProgress) status.textContent = lastProgress;
       batch.dataset.finished = next.dataset.finished;
