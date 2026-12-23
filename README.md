@@ -8,7 +8,17 @@
 
 **Decide which public IPv4 addresses to investigate first.** IP Triage Desk brings AbuseIPDB reports, VirusTotal scanner results and Spamhaus DROP listings into a local dashboard. Compare up to 25 entries at a time, see where evidence is missing and export the findings as CSV.
 
-[Run locally](#run-locally) · [Full dashboard](docs/images/dashboard.png) · [Source reference](docs/sources-and-evidence.md) · [Windows access](docs/using-the-desk.md#connect-from-windows)
+[Demos](#demo) · [Screenshots](docs/demo/README.md) · [Run locally](#run-locally) · [Source reference](docs/sources-and-evidence.md) · [Windows access](docs/using-the-desk.md#connect-from-windows)
+
+## Demo
+
+Five addresses produce fifteen checks. Which address would you review first? Watch how the analyst isolates a suspicious scanner verdict on an address with an abuse score of zero.
+
+[![Animated preview of the batch lookup and evidence panels](docs/demo/demo.gif)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)
+
+**[Narrated walkthrough (2:52)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)** · [Silent overview (0:41)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/short-demo.mp4) · [Transcript](docs/demo/transcript.md) · [Architecture](docs/demo/architecture-diagram.png)
+
+The evidence walkthrough starts at **1:27**. Compare the two assessments in the [screenshot gallery](docs/demo/README.md#evidence-quality). The walkthrough shows the **Insufficient** case as a simulation.
 
 ## Two IPs, seven detections each
 
