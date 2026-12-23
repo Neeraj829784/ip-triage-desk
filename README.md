@@ -16,7 +16,7 @@ Five addresses produce fifteen checks. Which address would you review first? Wat
 
 [![Animated preview of the batch lookup and evidence panels](docs/demo/demo.gif)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)
 
-**[Narrated walkthrough (2:52)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)** · [Silent overview (0:41)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/short-demo.mp4) · [Transcript](docs/demo/transcript.md) · [Architecture](docs/demo/architecture-diagram.png)
+**[Narrated walkthrough (2:52)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)** · [Silent overview (0:41)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/short-demo.mp4) · [Architecture](docs/demo/architecture-diagram.png)
 
 The evidence walkthrough starts at **1:27**. Compare the two assessments in the [screenshot gallery](docs/demo/README.md#evidence-quality). The walkthrough shows the **Insufficient** case as a simulation.
 

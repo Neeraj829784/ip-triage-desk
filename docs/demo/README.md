@@ -2,7 +2,7 @@
 
 [![IP Triage Desk walkthrough](thumbnail.jpg)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)
 
-[Full demo with narration (2:52)](main-demo.mp4) · [Silent overview (0:41)](short-demo.mp4) · [Transcript](transcript.md) · [On-screen summaries (SRT)](main-demo.srt)
+[Full demo with narration (2:52)](main-demo.mp4) · [Silent overview (0:41)](short-demo.mp4)
 
 The screenshots show recorded examples. Provider results can change. Select an image for the full-size view.
 
