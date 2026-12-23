@@ -6,37 +6,55 @@
   </picture>
 </h1>
 
-**Decide which public IPv4 addresses to investigate first.** IP Triage Desk brings AbuseIPDB reports, VirusTotal scanner results and Spamhaus DROP listings into a local dashboard. Compare up to 25 entries at a time, see where evidence is missing and export the findings as CSV.
+**Five IPs in one alert. Fifteen checks. Which address deserves a closer look?**
 
-[Demos](#demo) · [Screenshots](docs/demo/README.md) · [Run locally](#run-locally) · [Source reference](docs/sources-and-evidence.md) · [Windows access](docs/using-the-desk.md#connect-from-windows)
+IP Triage Desk brings AbuseIPDB reports, VirusTotal scanner verdicts and Spamhaus DROP network matches into one local dashboard. Compare up to **25 public IPv4 addresses** per batch, see where sources disagree and export the evidence behind your decision.
 
-## Demo
+<p align="center">
+  <a href="https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4"><strong>Narrated demo · 2:52</strong></a> &nbsp; · &nbsp;
+  <a href="https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/short-demo.mp4"><strong>Silent overview · 0:41</strong></a>
+</p>
 
-Five addresses produce fifteen checks. Which address would you review first? Watch how the analyst isolates a suspicious scanner verdict on an address with an abuse score of zero.
+<p align="center">
+  <a href="https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4">
+    <img src="docs/demo/demo.gif" width="720" alt="A batch lookup progresses from pasted addresses to individual reputation findings">
+  </a>
+</p>
 
-[![Animated preview of the batch lookup and evidence panels](docs/demo/demo.gif)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)
+<p align="center">
+  <a href="#run-locally">Run locally</a> ·
+  <a href="docs/demo/README.md">All 15 screenshots</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="docs/sources-and-evidence.md">Evidence rules</a>
+</p>
 
-**[Narrated walkthrough (2:52)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/main-demo.mp4)** · [Silent overview (0:41)](https://raw.githubusercontent.com/Neeraj829784/ip-triage-desk/main/docs/demo/short-demo.mp4) · [Architecture](docs/demo/architecture-diagram.png)
+## When the sources disagree
 
-The evidence walkthrough starts at **1:27**. Compare the two assessments in the [screenshot gallery](docs/demo/README.md#evidence-quality). The walkthrough shows the **Insufficient** case as a simulation.
+At **1:27** in the walkthrough, two addresses have the same AbuseIPDB confidence score of **0/100**. Only one draws a suspicious verdict from a VirusTotal scanner. That difference gives the analyst a reason to look closer.
 
-## Two IPs, seven detections each
+[![Limited evidence for 9.9.9.9 with a zero abuse score and one suspicious scanner verdict](docs/demo/images/evidence-quality-limited.png)](docs/demo/images/evidence-quality-limited.png)
 
-<a href="docs/images/dashboard.png">
-  <picture>
-    <source media="(max-width: 600px)" srcset="docs/images/batch-results-mobile.png">
-    <img src="docs/images/batch-results.png" alt="VirusTotal flags both addresses. AbuseIPDB reports 90 out of 100 for the first and times out for the second.">
-  </picture>
-</a>
+| Evidence quality | What the analyst sees | What to check next |
+| --- | --- | --- |
+| **[Corroborated](docs/demo/images/evidence-quality.png)** | Both reputation sources have timely findings and agree. | Check whether the shared signal supports concern or lowers it. |
+| **[Limited](docs/demo/images/evidence-quality-limited.png)** | The sources disagree, one is missing or freshness is uncertain. | Inspect the individual verdicts, dates and provider status. |
+| **Insufficient** | Neither reputation source returned usable evidence. | Check coverage and gather more evidence before deciding. |
 
-*Simulated findings using reserved documentation addresses. The live form skips these addresses.*
+The screenshots capture a point in time. The demo simulates the **Insufficient** case at **1:43**. Spamhaus DROP supplies separate network context. A missing DROP match alone cannot establish that an address is safe.
 
-- **192.0.2.1 · Corroborated** — AbuseIPDB reports 90/100 confidence across five reports. VirusTotal records seven malicious detections. Both sources support the warning, and the address also falls within a listed DROP network.
-- **192.0.2.250 · Limited** — The same seven detections warrant review. AbuseIPDB timed out, so the analyst has only one reputation finding. The absence of a DROP match says only that the address falls outside the listed networks.
+[How the desk weighs findings](docs/sources-and-evidence.md#reading-the-assessment) · [Simulated provider timeout](docs/images/dashboard.png) · [Assessment tests](tests/test_evidence_quality.py)
 
-**Evidence quality measures how well the sources support a conclusion.** Two timely findings can also disagree. For example, an AbuseIPDB score of 49/100 falls below the desk’s warning threshold of 50, while seven malicious VirusTotal detections trigger a warning. The desk keeps both values visible and labels the evidence **Limited**. If neither reputation provider returns a usable finding, the label is **Insufficient**.
+## From alert to CSV
 
-[See the assessment rules](docs/sources-and-evidence.md#reading-the-assessment) · [Review the test cases](tests/test_evidence_quality.py)
+| 1 · Validate the input | 2 · Track the batch |
+| --- | --- |
+| [![Skipped entries with individual reasons](docs/demo/images/input-validation.png)](docs/demo/images/input-validation.png) | [![Five addresses with all fifteen checks complete](docs/demo/images/batch-results.png)](docs/demo/images/batch-results.png) |
+| Paste addresses separated by commas or newlines. The desk restores defanged dots (`[.]`) and explains each skipped entry. | Select **Analyze** to follow progress. Open [Source coverage](docs/demo/images/source-coverage.png) to distinguish timeouts, exhausted quotas and missing records. |
+| **3 · Investigate a result** | **4 · Export the evidence** |
+| [![Filter showing one address out of five](docs/demo/images/filtered-results.png)](docs/demo/images/filtered-results.png) | [![CSV preview distinguishing blank cells from measured zeros](docs/demo/images/csv-export.png)](docs/demo/images/csv-export.png) |
+| Filter the batch, expand a finding and compare the provider’s observation time with the retrieval time. | **Download batch CSV** includes every accepted address in input order, even when filtered. Each source gets a row. Missing measurements stay blank and measured zeros remain `0`. |
+
+[Mobile view](docs/demo/images/mobile-view.png) · [Lookup guide](docs/using-the-desk.md) · [Batch limits and quotas](docs/using-the-desk.md#batch-progress-and-limits)
 
 ## Run locally
 
@@ -65,24 +83,19 @@ Choose which sources to enable. Add API keys to the local `.env` file and restar
 
 Open **[127.0.0.1:5000](http://127.0.0.1:5000/)**. The server listens on loopback. For access from a Windows machine, follow the [SSH tunnel guide](docs/using-the-desk.md#connect-from-windows).
 
-## Review a batch
+## Architecture
 
-1. **Paste and validate.** Separate entries with commas or newlines. The desk accepts defanged dots (`[.]`) and explains skipped or duplicate entries. The desk rejects batches with more than 25 nonempty entries before lookup.
-2. **Check coverage.** Select **Analyze**, then open **Source coverage** as results arrive. A timeout, an exhausted quota and a provider with no record each have a distinct status.
-3. **Prioritize follow-up.** Sort by confidence, report count or malicious detections. Expand **Findings for** to compare when the provider observed the activity with when the desk retrieved it.
-4. **Export the evidence.** **Download batch CSV** includes every accepted address in input order, one row per source, regardless of table filters. A measured zero appears as `0`. Missing measurements stay blank.
+[![Dashboard and scheduler connect to reputation providers, a local DROP check and SQLite cache, then share the results with the dashboard and CSV export](docs/demo/architecture-diagram.png)](docs/demo/architecture-diagram.png)
 
-## Under the hood
+- **Independent checks.** The [Flask app](app.py) validates input and hands each batch to a [scheduler](scheduler.py) with a worker per source. JavaScript updates progress as checks finish. Manual refresh works too.
+- **Traceable results.** The dashboard and [CSV export](batch_csv.py) read the same batch revision. Cached findings retain their original retrieval time.
+- **Local storage.** Reputation findings stay in memory for one hour by default. Restarting clears them and the batches. A separate SQLite database retains the validated DROP feed and its update schedule without storing submitted addresses.
 
-[Flask](app.py) validates input and passes work to a [scheduler](scheduler.py) with a separate worker per source. The dashboard and [CSV export](batch_csv.py) share the same batch revision. Server-rendered HTML works with manual refresh, and JavaScript adds live progress updates.
-
-The desk caches reputation findings in memory for one hour by default. Restarting clears the batches and reputation cache. A separate SQLite database retains the validated DROP feed and its update schedule without storing submitted IPs.
-
-[Lookup flow](docs/sources-and-evidence.md#lookup-flow) · [Quotas and batch limits](docs/using-the-desk.md#batch-progress-and-limits) · [Troubleshooting](docs/using-the-desk.md#troubleshooting) · [Development records](docs/development/)
+[Lookup flow](docs/sources-and-evidence.md#lookup-flow) · [Troubleshooting](docs/using-the-desk.md#troubleshooting) · [Development records](docs/development/)
 
 ### Offline tests
 
-The suite uses mocked providers and isolated caches. No live API keys are needed.
+[The recorded test run](docs/demo/images/test-results.png) shows **173 passing tests**. The suite uses mocked providers and isolated caches. No live API keys are needed.
 
 ```bash
 .venv/bin/python -m pip install -r requirements-dev.txt
